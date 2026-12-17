@@ -16,6 +16,7 @@ const equal = (a, b) => { const x = enc.encode(a), y = enc.encode(b); return x.l
 export class Store extends DurableObject {
   // Defaults fill in any setting added after the last save.
   async read() { const s = await this.ctx.storage.get('site'); if (s?.content.popup?.text === 'Thanks for stopping by. Our shop isn’t open right now, but feel free to look around and check back soon.') delete s.content.popup; // first draft of the wording
+    if (s && !s.content.wings) s.content.sides = s.content.sides.filter(p => p.name !== 'Baked wings'); // wings now have their own section
     return s ? { ...s, content: { ...DEFAULTS, ...s.content } } : { content: DEFAULTS, updated: '2026-12-17' }; }
   async save(content, updated) {
     const past = (await this.ctx.storage.get('past')) || [], was = await this.read();

@@ -9,14 +9,16 @@ const PAGES = {
   popup: ['Pop-up', 'A message that opens over the website when someone visits. It shows every time someone comes to the website or refreshes it, but not while they click between pages.', box('popup')],
   message: ['Message', 'A short note across the top of every page, such as “Closing early today at 5 PM.” Leave it empty for no message.', box('message')],
   phone: ['Phone', 'The phone number customers see.', box('phone')],
-  links: ['Ordering links', 'Paste your Toast, DoorDash and Uber Eats links. An empty one shows as “Coming soon.”', box('links')],
+  links: ['Ordering links', 'Paste your Clover, DoorDash and Uber Eats links. An empty one shows as “Coming soon.”', box('links')],
   pizzas: ['Pizzas', 'Add, change, remove or reorder pizzas. The first eight show on the home page.', box('menu') + box('pizzas') + add('pizzas', 'Add a pizza')],
+  pasta: ['Pasta', 'Pasta dishes on the menu.', box('pasta') + add('pasta', 'Add a pasta')],
+  wings: ['Wings', 'Wing sizes, prices and flavors.', box('flavors') + box('wings') + add('wings', 'Add a wings item')],
   sides: ['Sides', 'Sides and sweets on the menu.', box('sides') + add('sides', 'Add a side')],
   toppings: ['Toppings', 'These show on the Build a pizza page. Pick the drawing that looks closest.', box('toppings') + add('toppings', 'Add a topping')]
 };
 const summary = c => {
   const next = c.holidays.filter(h => h.date >= now()), links = Object.values(c.links).filter(Boolean).length, n = (a, one, many) => `${a.length} ${a.length === 1 ? one : many}`;
-  return { hours: hoursRows(c), holidays: next.length ? next.slice(0, 3).map(h => `${esc(h.name)}, ${nice(h.date)}: ${times(h)}`).join('<br>') + (next.length > 3 ? `<br>and ${next.length - 3} more` : '') : 'None coming up', popup: (c.popup.on ? `On: ${esc(c.popup.title)}` : 'Off') + (c.notOpen ? '<br>Marked as not open yet' : ''), message: c.notice ? esc(c.notice) : 'No message', phone: esc(c.phone) || 'No phone number', links: `${links} of 3 added`, pizzas: n(c.pizzas, 'pizza', 'pizzas') + (c.sample ? ', marked as a sample menu' : ''), sides: n(c.sides, 'side', 'sides'), toppings: n(c.toppings, 'topping', 'toppings') };
+  return { hours: hoursRows(c), holidays: next.length ? next.slice(0, 3).map(h => `${esc(h.name)}, ${nice(h.date)}: ${times(h)}`).join('<br>') + (next.length > 3 ? `<br>and ${next.length - 3} more` : '') : 'None coming up', popup: (c.popup.on ? `On: ${esc(c.popup.title)}` : 'Off') + (c.notOpen ? '<br>Marked as not open yet' : ''), message: c.notice ? esc(c.notice) : 'No message', phone: esc(c.phone) || 'No phone number', links: `${links} of 3 added`, pizzas: n(c.pizzas, 'pizza', 'pizzas') + (c.sample ? ', marked as a sample menu' : ''), pasta: n(c.pasta, 'dish', 'dishes'), wings: n(c.wings, 'item', 'items') + (c.flavors ? `<br>${esc(c.flavors)}` : ''), sides: n(c.sides, 'side', 'sides'), toppings: n(c.toppings, 'topping', 'toppings') };
 };
 export const adminPage = (section, data) => {
   const cur = s => (s === section ? ' aria-current="page"' : ''), page = PAGES[section], sum = page || summary(data.content);

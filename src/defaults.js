@@ -14,7 +14,7 @@ export const DEFAULTS = {
   sample: true,
   hours: Array.from({ length: 7 }, () => ({ ...day })), // Monday first
   holidays: [],
-  links: { toast: '', doordash: '', ubereats: '' },
+  links: { clover: '', doordash: '', ubereats: '' },
   sizes: ['12″', '16″'],
   toppings: [top('pepperoni', 'Pepperoni'), top('sausage', 'Italian sausage'), top('chicken', 'Roasted chicken'), top('mushroom', 'Mushrooms'), top('pepper', 'Green peppers'), top('onion', 'Red onion'), top('olive', 'Black olives'), top('jalapeno', 'Jalapeños'), top('basil', 'Basil'), top('mozz', 'Fresh mozzarella'), top('ricotta', 'Ricotta')],
   pizzas: [
@@ -27,5 +27,8 @@ export const DEFAULTS = {
     pie('Barbecue chicken', 'Barbecue sauce, roasted chicken, red onion', '16', '22', 'bbq', ['chicken', 'onion']),
     pie('Four cheese', 'Mozzarella, provolone, ricotta, parmesan', '14', '20', 'white', ['mozz', 'ricotta'])
   ],
-  sides: [side('Garlic knots', 'Six, with marinara', '6'), side('Caesar salad', 'Romaine, parmesan, croutons', '8'), side('Baked wings', 'Eight, buffalo or barbecue', '11'), side('Cannoli', 'Two, with sweet ricotta', '5')]
+  pasta: [side('Spaghetti and meatballs', 'Marinara, beef meatballs, parmesan', '13'), side('Chicken alfredo', 'Fettuccine, cream sauce, roasted chicken', '14'), side('Baked ziti', 'Marinara, ricotta, melted mozzarella', '12'), side('Penne marinara', 'Tomato sauce, basil, parmesan', '11')],
+  wings: [side('6 wings', 'Pick one flavor', '9'), side('12 wings', 'Pick up to two flavors', '16'), side('24 wings', 'Pick up to three flavors', '30')],
+  flavors: 'Buffalo, barbecue, lemon pepper, garlic parmesan, plain',
+  sides: [side('Garlic knots', 'Six, with marinara', '6'), side('Caesar salad', 'Romaine, parmesan, croutons', '8'), side('Cannoli', 'Two, with sweet ricotta', '5')]
 };
