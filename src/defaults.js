@@ -9,8 +9,8 @@ const top = (id, label, look = id) => ({ id, label, look });
 export const DEFAULTS = {
   phone: '01234567890',
   notice: '',
-  popup: { on: true, title: 'We’re currently not open', text: 'Thanks for stopping by. Our shop isn’t open right now, but feel free to look around and check back soon.' },
-  notOpen: true, // true replaces “Open now” across the site
+  popup: { on: true, title: 'Grand opening soon', text: 'We’re a brand-new pizza shop, and we’re still building our place at Plaza Las Americas. We’ll share our grand opening date here soon. Until then, take a look around.' },
+  notOpen: true, // true says “Opening soon” across the site, for a shop that hasn’t opened yet
   sample: true,
   hours: Array.from({ length: 7 }, () => ({ ...day })), // Monday first
   holidays: [],

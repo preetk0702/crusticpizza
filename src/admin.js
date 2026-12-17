@@ -6,7 +6,7 @@ const add = (n, t) => `<button type="button" class="btn alt" data-add="${n}">${t
 const PAGES = {
   hours: ['Hours', 'Your regular hours each week.', box('hours') + '<button type="button" class="btn alt" data-copy>Copy Monday’s hours to every day</button>'],
   holidays: ['Holidays', 'Add each day you close or keep different hours. Each one shows at the top of the website starting two weeks before.', box('holidays') + add('holidays', 'Add a holiday')],
-  popup: ['Pop-up', 'A message that opens over the website when someone visits. Each visitor sees it once per visit, and again if you change it.', box('popup')],
+  popup: ['Pop-up', 'A message that opens over the website when someone visits. It shows every time someone comes to the website or refreshes it, but not while they click between pages.', box('popup')],
   message: ['Message', 'A short note across the top of every page, such as “Closing early today at 5 PM.” Leave it empty for no message.', box('message')],
   phone: ['Phone', 'The phone number customers see.', box('phone')],
   links: ['Ordering links', 'Paste your Toast, DoorDash and Uber Eats links. An empty one shows as “Coming soon.”', box('links')],
@@ -16,7 +16,7 @@ const PAGES = {
 };
 const summary = c => {
   const next = c.holidays.filter(h => h.date >= now()), links = Object.values(c.links).filter(Boolean).length, n = (a, one, many) => `${a.length} ${a.length === 1 ? one : many}`;
-  return { hours: hoursRows(c), holidays: next.length ? next.slice(0, 3).map(h => `${esc(h.name)}, ${nice(h.date)}: ${times(h)}`).join('<br>') + (next.length > 3 ? `<br>and ${next.length - 3} more` : '') : 'None coming up', popup: (c.popup.on ? `On: ${esc(c.popup.title)}` : 'Off') + (c.notOpen ? '<br>Shop marked as not open' : ''), message: c.notice ? esc(c.notice) : 'No message', phone: esc(c.phone) || 'No phone number', links: `${links} of 3 added`, pizzas: n(c.pizzas, 'pizza', 'pizzas') + (c.sample ? ', marked as a sample menu' : ''), sides: n(c.sides, 'side', 'sides'), toppings: n(c.toppings, 'topping', 'toppings') };
+  return { hours: hoursRows(c), holidays: next.length ? next.slice(0, 3).map(h => `${esc(h.name)}, ${nice(h.date)}: ${times(h)}`).join('<br>') + (next.length > 3 ? `<br>and ${next.length - 3} more` : '') : 'None coming up', popup: (c.popup.on ? `On: ${esc(c.popup.title)}` : 'Off') + (c.notOpen ? '<br>Marked as not open yet' : ''), message: c.notice ? esc(c.notice) : 'No message', phone: esc(c.phone) || 'No phone number', links: `${links} of 3 added`, pizzas: n(c.pizzas, 'pizza', 'pizzas') + (c.sample ? ', marked as a sample menu' : ''), sides: n(c.sides, 'side', 'sides'), toppings: n(c.toppings, 'topping', 'toppings') };
 };
 export const adminPage = (section, data) => {
   const cur = s => (s === section ? ' aria-current="page"' : ''), page = PAGES[section], sum = page || summary(data.content);

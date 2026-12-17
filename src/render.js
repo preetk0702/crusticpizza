@@ -24,13 +24,13 @@ const art = (c, p) => { const t = p.toppings.map(id => c.toppings.find(x => x.id
 const contains = p => (p.allergens.length ? `<small class="has">Contains ${esc(list(p.allergens).toLowerCase())}</small>` : '');
 const SERVICES = [['toast', 'Toast', 'Pickup'], ['doordash', 'DoorDash', 'Delivery'], ['ubereats', 'Uber Eats', 'Delivery']];
 
-const weAre = c => (c.notOpen ? `We’re currently not open. Our regular hours are ${hoursLine(c)}.` : `We’re open ${hoursLine(c)}.`);
+const weAre = c => (c.notOpen ? `We’re opening soon, and our hours will be ${hoursLine(c)}.` : `We’re open ${hoursLine(c)}.`);
 
 function faq(c) {
   const on = SERVICES.filter(s => c.links[s[0]]).map(s => s[1]), tel = digits(c.phone);
   return [
     ['Where is Crustic Pizza?', `Crustic Pizza is inside Plaza Las Americas at ${ADDRESS}, Lilburn, GA 30047, in Gwinnett County.`],
-    ['What time is Crustic Pizza open?', c.notOpen ? `Crustic Pizza is currently not open. Regular hours are ${hoursLine(c)}.` : `Crustic Pizza is open ${hoursLine(c)}.`],
+    ['What time is Crustic Pizza open?', c.notOpen ? `Crustic Pizza is a new shop that hasn’t opened yet. The grand opening is coming soon, and the hours will be ${hoursLine(c)}.` : `Crustic Pizza is open ${hoursLine(c)}.`],
     ['How do I find Crustic Pizza inside Plaza Las Americas?', 'Use the entrance between units 1102 and 1103. Take the first right and walk to the end of the aisle. Crustic Pizza is at Suite I1, on the far wall.'],
     ['What kind of pizza does Crustic Pizza make?', 'Pizza with a crust that is crispy outside and soft inside, made fresh every time with real ingredients.' + (c.sample || !c.pizzas.length ? '' : ` The menu includes ${list(c.pizzas.slice(0, 6).map(p => p.name))}.`)],
     ['Can I order Crustic Pizza online?', on.length ? `Yes. You can order Crustic Pizza through ${list(on)}. The links are on the order page.` : 'Online ordering through Toast, DoorDash and Uber Eats is being set up. The links will be posted on the order page when they go live.'],
@@ -46,7 +46,7 @@ function tokens(c) {
   const items = [...c.pizzas, ...c.sides].filter(x => x.allergens.length);
   const orderList = (t, a, f) => (a.length ? `<h2>${t}</h2><ul>${a.map(f).map(li).join('')}</ul>` : '');
   return {
-    notOpen: c.notOpen, hours: hoursLine(c), rows: hoursRows(c), status: c.notOpen ? 'Currently not open' : `Open ${hoursLine(c)}`,
+    notOpen: c.notOpen, hours: hoursLine(c), rows: hoursRows(c), soonNote: c.notOpen ? '<br>once we open' : '', status: c.notOpen ? 'Grand opening soon' : `Open ${hoursLine(c)}`,
     firstName: esc(p0.name), firstDesc: esc(p0.desc), size1: esc(c.sizes[0]), size2: esc(c.sizes[1]),
     wheel: slots.map(p => `<li data-sauce="${p.sauce}" data-top="${art(c, p)}" data-name="${esc(p.name)}" data-desc="${esc(p.desc)}"><svg viewBox="-210 -210 420 420" role="img" aria-label="${esc(p.name)} pizza"></svg></li>`).join(''),
     pies: c.pizzas.map((p, i) => `<li class="pie${i ? '' : ' on'}" data-sauce="${p.sauce}" data-top="${art(c, p)}"><h3><button type="button" aria-pressed="${!i}">${esc(p.name)}</button></h3><p>${esc(p.desc)}${contains(p)}</p><span class="price"><span>${money(p.small)}</span><span>${money(p.large)}</span></span></li>`).join(''),
@@ -61,11 +61,13 @@ function tokens(c) {
     holidayBox: soon.length ? `<div><dt>Holiday hours</dt><dd>${soon.slice(0, 12).map(h => `${esc(h.name)}, ${nice(h.date)}: ${times(h)}`).join('<br>')}</dd></div>` : '',
     orCall: tel ? `call ${pretty(tel)}, ` : '',
     faq: faq(c).map(([q, a], i) => `<details${i ? '' : ' open'}><summary>${q}</summary><p>${esc(a)}</p></details>`).join(''),
-    order: `<section class="order" aria-labelledby="oh"><div><h1 class="h" id="oh">Order</h1><p class="lede">${linked.length ? `Order online, or come see us at Plaza Las Americas. ${weAre(c)}` : `Online ordering is on the way. For now, come see us at Plaza Las Americas. ${weAre(c)}`}</p><p class="next">${tel ? `<a class="btn" href="tel:+1${tel}">Call ${pretty(tel)}</a>` : ''}<a class="btn dark" href="/find-us">Find us</a></p></div>
+    order: `<section class="order" aria-labelledby="oh"><div><h1 class="h" id="oh">Order</h1><p class="lede">${linked.length ? `Order online, or come see us at Plaza Las Americas. ${weAre(c)}` : c.notOpen ? `Online ordering is on the way, and so is our shop at Plaza Las Americas. ${weAre(c)}` : `Online ordering is on the way. For now, come see us at Plaza Las Americas. ${weAre(c)}`}</p><p class="next">${tel ? `<a class="btn" href="tel:+1${tel}">Call ${pretty(tel)}</a>` : ''}<a class="btn dark" href="/find-us">Find us</a></p></div>
 <div>${orderList('Order online', linked, s => `<a class="svc" href="${esc(c.links[s[0]])}" rel="noopener">${s[1]}<small>${s[2]}</small></a>`)}${orderList('Coming soon', waiting, s => `<span class="svc">${s[1]}<small>${s[2]}</small></span>`)}</div></section>`
   };
 }
-const fill = (s, t) => (t.notOpen ? s.replace(/We’re open \{\{hours\}\}/g, 'We’re currently not open. Our regular hours are {{hours}}').replace(/Open \{\{hours\}\}/g, 'Currently not open. Regular hours: {{hours}}') : s).replace(/\{\{(\w+)\}\}/g, (_, k) => t[k] ?? '');
+// Wording for a shop that hasn't opened yet
+const SOON = [['Come and get it. We’re open {{hours}}', 'Our grand opening is coming soon. Our hours will be {{hours}}'], ['Stop by the shop. We’re open {{hours}}', 'Stop by once we’re open. Our hours will be {{hours}}'], ['ask at our counter. We’re open {{hours}}', 'ask at our counter once we’re open. Our hours will be {{hours}}'], ['Open {{hours}}', 'Opening soon. Hours will be {{hours}}']];
+const fill = (s, t) => (t.notOpen ? SOON.reduce((x, [a, b]) => x.replaceAll(a, b), s) : s).replace(/\{\{(\w+)\}\}/g, (_, k) => t[k] ?? '');
 
 function graph(c, path, page, title, desc, updated) {
   const tel = digits(c.phone), today = now(), url = U + path, days = d => `https://schema.org/${d}`;
