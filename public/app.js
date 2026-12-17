@@ -122,7 +122,7 @@
   const sauceArt = s => P(blob(rng(5), 172, 34, .04), SAUCE[s], 'class="sauce"');
   const cheeseArt = () => { const R = rng(9); return P(blob(R, 161, 26, .07), '#EBC98F') + [...Array(13)].map(() => { const a = R() * 6.283, r = Math.sqrt(R()) * 125; return P(blob(R, 16 + R() * 16, 9, .4), '#F3DDB0', `transform="translate(${f(Math.cos(a) * r)} ${f(Math.sin(a) * r)})"`); }).join(''); };
   const topsArt = (str, drop) => {
-    const list = str.split(' ').filter(Boolean).flatMap((s, g) => { const [k, n] = s.split(':'); return Array.from({ length: +n }, (_, i) => [k, (i + .5) / n + g * 1e-4]); }).sort((a, b) => a[1] - b[1]);
+    const mix = rng(str.length * 97 + 11), list = str.split(' ').filter(Boolean).flatMap(s => { const [k, n] = s.split(':'); return Array.from({ length: +n }, (_, i) => [k, (i + mix() * 1.6) / n]); }).sort((a, b) => a[1] - b[1]);
     const R = rng(list.length * 31 + 5), n = list.length, size = n > 46 ? Math.max(.66, Math.sqrt(46 / n)) : 1;
     return list.map(([k], i) => { const r = 138 * Math.sqrt((i + .5) / n), a = i * 2.39996; return `<g transform="translate(${f(Math.cos(a) * r)} ${f(Math.sin(a) * r)}) rotate(${f(R() * 360)}) scale(${size.toFixed(2)})"><g${drop ? ` class="tp" style="animation-delay:${Math.min(600, i * 14)}ms"` : ''}>${tops[k](R)}</g></g>`; }).join('');
   };
@@ -177,12 +177,19 @@
     form.addEventListener('change', draw); form.addEventListener('submit', e => e.preventDefault());
     $('[data-random]').addEventListener('click', () => { const n = 2 + Math.floor(Math.random() * 3); load(radios[Math.floor(Math.random() * 3)].value, boxes.map(b => [Math.random(), b.value]).sort((a, b) => a[0] - b[0]).slice(0, n).map(v => v[1])); });
     $('[data-clear]').addEventListener('click', () => load('red', []));
+    const ticket = $('.ticket');
+    $('[data-ticket]').addEventListener('click', () => {
+      const { s, t } = state(), lines = [names[s], 'cheese', ...t.map(b => b.dataset.label)];
+      $('.tpie').innerHTML = $('.pizza').innerHTML.replace(/class="tp"/g, ''); $('.lines', ticket).innerHTML = lines.map(l => `<li>${l[0].toUpperCase() + l.slice(1)}</li>`).join(''); ticket.showModal();
+    });
+    $('[data-close]').addEventListener('click', () => ticket.close());
+    ticket.addEventListener('click', e => { if (e.target === ticket) ticket.close(); });
     const share = $('[data-share]');
     share.addEventListener('click', async () => {
       const msg = text() + ', from Crustic Pizza', url = location.href;
       try { if (navigator.share && matchMedia('(pointer: coarse)').matches) return void await navigator.share({ title: 'My Crustic pizza', text: msg, url }); await navigator.clipboard.writeText(msg + '\n' + url); share.textContent = 'Link copied'; }
       catch (e) { if (e.name !== 'AbortError') share.textContent = 'Copy the link from your address bar'; }
-      setTimeout(() => share.textContent = 'Share this pizza', 2400);
+      setTimeout(() => share.textContent = 'Send to a friend', 2400);
     });
     const h = location.hash.slice(1).split('+'); load(names[h[0]] ? h[0] : 'red', h[0] ? h.slice(1) : ['pepperoni', 'basil']);
   }

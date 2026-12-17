@@ -59,7 +59,7 @@ h1{font-weight:400}
 .sh{margin-top:3rem;border-bottom:3px solid var(--pine);padding:0 .9rem .4rem}
 
 .promise{background:var(--brick);color:#fff;padding:clamp(2rem,4vw,3.25rem) var(--pad)}
-.promise ul{display:grid;grid-template-columns:repeat(4,1fr);gap:2rem}
+.promise ul{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:2rem}
 .promise li{display:flex;align-items:center;gap:1rem;font:400 clamp(1.4rem,2vw,1.9rem)/1.02 "Bebas Neue",sans-serif;text-wrap:balance}
 .promise svg{width:56px;flex:none;fill:var(--flour)}
 
@@ -107,7 +107,7 @@ details p{padding-bottom:1.3rem;max-width:60ch}
  .stage{top:64px;height:250px;margin:0;z-index:2;background:var(--flour);padding:10px 0;border-bottom:3px solid var(--pine)}
  .list{padding:2rem var(--pad) 0}
  .pie,.sides li,.sizes,.sh{margin-inline:-.4rem;padding-inline:.6rem}.price span{width:2.7rem}
- .promise ul{grid-template-columns:1fr 1fr;gap:1.75rem 1rem}.promise svg{width:40px}.promise li{gap:.7rem}
+ .promise ul{grid-template-columns:1fr;justify-content:start;gap:1.75rem 1rem}.promise svg{width:40px}.promise li{gap:.7rem}
  .find,.faq{grid-template-columns:minmax(0,1fr)}
 }
 
@@ -195,12 +195,22 @@ legend{font:400 1.75rem/1 "Bebas Neue",sans-serif;padding:0;margin-bottom:.7rem}
 .find{min-height:calc(100svh - 72px)}
 .gmap iframe{display:block;width:100%;height:min(70vh,560px);border:0}
 .faq{min-height:calc(100svh - 72px);align-content:start}
-.order{background:var(--crust);padding:clamp(3rem,6vw,6rem) var(--pad);min-height:calc(100svh - 72px)}
-.order ul{margin:2.25rem 0 1.5rem;border-top:4px solid var(--pine)}
-.order li{border-bottom:4px solid var(--pine)}
-.svc{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1rem .5rem;font:400 clamp(3rem,9vw,8rem)/1.1 Anton,sans-serif;text-transform:uppercase;text-decoration:none}
-a.svc:hover{background:var(--pine);color:var(--flour)}
-.svc small{font:700 1.0625rem/1.4 Lato,sans-serif;text-transform:none;text-align:right;flex:none}
+.order{background:var(--crust);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3rem clamp(3rem,9vw,9rem);align-content:center;padding:clamp(3.5rem,8vw,8rem) var(--pad);min-height:calc(100svh - 72px)}
+.order .lede{margin-top:1.25rem}
+.order div>h2{font:400 1.75rem/1 "Bebas Neue",sans-serif;text-transform:none;margin-bottom:.75rem}
+.order li{border-top:1px solid rgba(31,42,35,.4)}.order li:last-child{border-bottom:1px solid rgba(31,42,35,.4)}
+.svc{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding:1.6rem 0;font:700 clamp(1.5rem,2.200vw,2rem)/1.2 Lato,sans-serif;text-decoration:none}
+a.svc:hover{color:#8E3519}
+.svc small{font:400 1.125rem/1.2 Lato,sans-serif}
+
+.ticket{margin:auto;border:0;background:none;padding:1rem;width:min(400px,100vw);max-height:100svh;color:var(--pine)}
+.ticket::backdrop{background:rgba(31,42,35,.88)}
+.ticket[open]{animation:print .45s cubic-bezier(.2,.9,.3,1)}
+@keyframes print{from{transform:translateY(60vh)}}
+.slip{background:var(--flour);padding:1.75rem 1.5rem 2.25rem;text-align:center;-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/18px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/18px 100%}
+.slip img{width:120px;height:auto;margin:0 auto}.tpie{width:min(190px,26svh);margin:1rem auto}
+.slip h2{font-size:2.25rem}.lines{margin:.6rem 0 1rem;font-size:1.2rem;font-weight:700;line-height:1.45}.slip p{font-size:1rem}
+.ticket .next{justify-content:center;margin-top:1rem;color:var(--flour)}
 
 footer{background:var(--pine);color:var(--flour)}
 .wall{height:84px;background:var(--flour) url(/bricks.svg) repeat-x 50% 0/auto 84px}
@@ -223,12 +233,13 @@ footer :focus-visible{outline-color:var(--flour)}
  .open .burger i{background:var(--flour);top:22px;transform:rotate(45deg)}.open .burger i+i{transform:rotate(-45deg)}
  .foot{grid-template-columns:1fr 1fr}
  .doors{display:block}.door{min-height:0}.d1{min-height:520px}.d1 svg{width:105vw;max-width:560px;right:-22%;bottom:-18%}.d3{display:block}.d3 .plan{margin-top:1.5rem}
+ .order{grid-template-columns:1fr;align-content:start}
  .make{display:block}.table{top:64px;height:38svh;min-height:250px;z-index:2}.make .pizza{width:min(84vw,calc(38svh - 24px));height:auto}
  .js .rise ol{top:auto;bottom:34svh;width:calc(100% - 2*var(--pad))}.js .rise li{transform:translateY(30px)}.js .rise li.on{transform:none}
  .js .pin-view{top:64px;height:calc(100svh - 64px)}
  .tilt{width:100%;right:0;top:4%;bottom:42%}.plate{width:min(84vw,50svh)}
- .rise li p{font-size:1.15rem}
+ .rise li p{font-size:1.15rem}.rise .h{font-size:min(9.2vw,4rem)}
 }
 @media(max-width:820px){.spin{height:calc(100svh - 64px);min-height:580px;max-height:800px}.spin{--show:1.02}.say h2{font-size:min(16vw,13svh)}.say p{min-height:3.2em}}
-@media(max-width:480px){.foot{grid-template-columns:1fr}.svc{font-size:13.500vw}}
+@media(max-width:480px){.foot{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}html{scroll-behavior:auto}.js .rise,.js .pin-view{height:auto}.js .pin-view{position:relative;top:0}.js .rise ol{position:relative;left:0;top:0;bottom:0;display:grid}.js .rise li{position:static;opacity:1;visibility:visible;transform:none!important}.tilt{position:relative;width:auto;inset:auto}@view-transition{navigation:none}}
