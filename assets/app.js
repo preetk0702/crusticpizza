@@ -7,7 +7,7 @@
   // Open or closed right now, in Lilburn time. Hours come from the shop settings in the page.
   const status = (() => {
     const box = $('#shop'); if (!box) return '';
-    const { hours, holidays, notOpen } = JSON.parse(box.textContent); if (notOpen) return 'Currently not open';
+    const { hours, holidays, notOpen } = JSON.parse(box.textContent); if (notOpen) return 'Grand opening soon';
     const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
     const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
     const t = p.hour + ':' + p.minute, noon = Date.parse(`${p.year}-${p.month}-${p.day}T12:00Z`);
@@ -53,7 +53,7 @@
   let paused = false; try { paused = localStorage.getItem('flames') === 'off'; } catch (e) {}
   let frozen = performance.now() + 9000;
   const whileSeen = (el, draw) => { let seen = false, last = 0; new IntersectionObserver(e => seen = e[0].isIntersecting).observe(el); const tick = ms => { if (seen && ms - last > 30) { last = ms; draw(paused ? frozen : ms); } requestAnimationFrame(tick); }; requestAnimationFrame(tick); };
-  const hold = box => { const b = document.createElement('button'); b.type = 'button'; b.className = 'hold'; const name = () => b.textContent = paused ? 'Play flames' : 'Pause flames'; name(); b.addEventListener('click', () => { paused = !paused; frozen = Math.max(performance.now(), 9000); try { localStorage.setItem('flames', paused ? 'off' : 'on'); } catch (e) {} name(); }); box.append(b); };
+  const hold = box => { const b = document.createElement('button'); b.type = 'button'; b.className = 'hold'; const name = () => { b.setAttribute('aria-label', paused ? 'Play flame animation' : 'Pause flame animation'); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paused ? 'M8 5v14l11-7z' : 'M7 5h3.500v14H7zM13.500 5H17v14h-3.500z'}"/></svg>`; }; name(); b.addEventListener('click', () => { paused = !paused; frozen = Math.max(performance.now(), 9000); try { localStorage.setItem('flames', paused ? 'off' : 'on'); } catch (e) {} name(); }); box.append(b); };
 
   // ---------- Home: the oven, bricks laid along an arch sized to the screen ----------
   if ($('.oven')) {
@@ -155,16 +155,16 @@
   // The admin page uses the same drawings
   window.crustic = { paint, icon: (svg, look) => { svg.innerHTML = tops[look](rng(3)); } };
 
-  // ---------- Pop-up from the shop settings, once per visit ----------
+  // ---------- Pop-up from the shop settings: on every arrival or refresh, not between our own pages ----------
   const pop = $('#shop') && JSON.parse($('#shop').textContent).popup;
   if (pop) {
-    const key = pop.title + '|' + pop.text; let seen = ''; try { seen = sessionStorage.getItem('popup'); } catch (e) {}
-    if (seen !== key) {
+    const how = performance.getEntriesByType('navigation')[0]?.type, inside = document.referrer.startsWith(location.origin + '/');
+    if (how === 'reload' || (how !== 'back_forward' && !inside)) {
       const d = document.createElement('dialog'), h = document.createElement('h2'), p = document.createElement('p'), b = document.createElement('button'), w = document.createElement('div');
       d.className = 'pop'; w.className = 'wall'; h.id = 'pop-title'; h.textContent = pop.title; p.textContent = pop.text; b.type = 'button'; b.className = 'btn'; b.textContent = 'Look around';
       d.setAttribute('aria-labelledby', h.id); d.append(w, h, ...(pop.text ? [p] : []), b); document.body.append(d);
       b.addEventListener('click', () => d.close()); d.addEventListener('click', e => { if (e.target === d) d.close(); });
-      d.addEventListener('close', () => { try { sessionStorage.setItem('popup', key); } catch (e) {} d.remove(); });
+      d.addEventListener('close', () => d.remove());
       d.showModal();
     }
   }
