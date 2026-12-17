@@ -9,16 +9,16 @@ const LEGAL = [['/allergens', 'Allergens'], ['/accessibility', 'Accessibility'],
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const json = v => JSON.stringify(v).replace(/</g, '\\u003c');
 const clock = t => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}`; };
-const times = d => (d.closed ? 'closed' : `${clock(d.open)} to ${clock(d.close)}`);
+export const times = d => (d.closed ? 'closed' : `${clock(d.open)} to ${clock(d.close)}`);
 const same = (a, b) => (a.closed && b.closed) || (!a.closed && !b.closed && a.open === b.open && a.close === b.close);
 const groups = hours => { const g = []; hours.forEach((d, i) => { const last = g.at(-1); if (last && same(last.d, d)) last.to = i; else g.push({ from: i, to: i, d }); }); return g; };
 const span = g => (g.from === g.to ? DAYS[g.from] : g.to === g.from + 1 ? `${DAYS[g.from]} and ${DAYS[g.to]}` : `${DAYS[g.from]} to ${DAYS[g.to]}`);
 export const hoursLine = c => { const g = groups(c.hours); return g.length === 1 ? (g[0].d.closed ? 'by appointment' : `every day, ${times(g[0].d)}`) : g.map(x => (x.d.closed ? `closed ${span(x)}` : `${span(x)}, ${times(x.d)}`)).join('; '); };
-const hoursRows = c => { const g = groups(c.hours); return g.map(x => (g.length === 1 || x.from !== x.to || g.length < 3 ? `${span(x)}<br>` : `${DAYS[x.from]} `) + times(x.d)).join('<br>'); };
+export const hoursRows = c => { const g = groups(c.hours); return g.map(x => (g.length === 1 || x.from !== x.to || g.length < 3 ? `${span(x)}<br>` : `${DAYS[x.from]} `) + times(x.d)).join('<br>'); };
 const digits = p => { let d = p.replace(/\D/g, ''); if (d.length === 11 && d[0] === '1') d = d.slice(1); return /^[2-9]\d\d[2-9]\d{6}$/.test(d) ? d : ''; }; // only a real US number is callable
 const pretty = d => `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
 export const now = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).map(x => [x.type, x.value])); return `${p.year}-${p.month}-${p.day}`; };
-const nice = (d, long) => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: long ? 'long' : undefined, month: 'long', day: 'numeric' }).format(new Date(d + 'T12:00Z'));
+export const nice = (d, short) => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: short, month: short || 'long', day: 'numeric' }).format(new Date(d + 'T12:00Z'));
 const list = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1));
 const art = (c, p) => { const t = p.toppings.map(id => c.toppings.find(x => x.id === id)).filter(Boolean), k = t.length === 1 ? 1.4 : t.length > 4 ? 4 / t.length : 1; return t.map(x => `${x.look}:${Math.max(4, Math.round(LOOKS[x.look] * k))}`).join(' '); };
 const contains = p => (p.allergens.length ? `<small class="has">Contains ${esc(list(p.allergens).toLowerCase())}</small>` : '');
@@ -56,7 +56,7 @@ function tokens(c) {
     allergenText: items.length ? 'Other items may contain other major allergens. Here’s what we’ve listed so far.' : 'Other items may contain other major allergens. Ask us about any item before you order.',
     allergenItems: items.length ? `<ul>${items.map(p => li(`<strong>${esc(p.name)}:</strong> ${esc(list(p.allergens).toLowerCase())}`)).join('')}</ul>` : '',
     phoneBox: c.phone ? `<div${tel ? '' : ' data-nosnippet'}><dt>Phone</dt><dd>${tel ? `<a href="tel:+1${tel}">${pretty(tel)}</a>` : esc(c.phone)}</dd></div>` : '',
-    holidayBox: soon.length ? `<div><dt>Holiday hours</dt><dd>${soon.slice(0, 6).map(h => `${esc(h.name)}, ${nice(h.date)}: ${times(h)}`).join('<br>')}</dd></div>` : '',
+    holidayBox: soon.length ? `<div><dt>Holiday hours</dt><dd>${soon.slice(0, 12).map(h => `${esc(h.name)}, ${nice(h.date)}: ${times(h)}`).join('<br>')}</dd></div>` : '',
     orCall: tel ? `call ${pretty(tel)}, ` : '',
     faq: faq(c).map(([q, a], i) => `<details${i ? '' : ' open'}><summary>${q}</summary><p>${esc(a)}</p></details>`).join(''),
     order: `<section class="order" aria-labelledby="oh"><div><h1 class="h" id="oh">Order</h1><p class="lede">${linked.length ? `Order online, or come see us at Plaza Las Americas. We’re open ${hoursLine(c)}.` : `Online ordering is on the way. For now, come see us at Plaza Las Americas. We’re open ${hoursLine(c)}.`}</p><p class="next">${tel ? `<a class="btn" href="tel:+1${tel}">Call ${pretty(tel)}</a>` : ''}<a class="btn dark" href="/find-us">Find us</a></p></div>
@@ -92,10 +92,11 @@ function graph(c, path, page, title, desc, updated) {
   return { '@context': 'https://schema.org', '@graph': g };
 }
 
+// The shop's message, plus every holiday in the next two weeks.
 function banner(c) {
-  if (c.notice) return `<p class="banner">${esc(c.notice)}</p>`;
-  const today = now(), limit = new Date(Date.parse(today + 'T12:00Z') + 12096e5).toISOString().slice(0, 10), h = c.holidays.find(h => h.date >= today && h.date <= limit);
-  return h ? `<p class="banner">${esc(h.name)}, ${nice(h.date, true)}: ${times(h)}</p>` : '';
+  const today = now(), limit = new Date(Date.parse(today + 'T12:00Z') + 12096e5).toISOString().slice(0, 10);
+  const lines = [c.notice && esc(c.notice), ...c.holidays.filter(h => h.date >= today && h.date <= limit).map(h => `${esc(h.name)}, ${nice(h.date, 'short')}: ${times(h)}`)].filter(Boolean);
+  return lines.length ? `<div class="banner">${lines.map(l => `<p>${l}</p>`).join('')}</div>` : '';
 }
 
 export function renderPage(path, c, updated) {

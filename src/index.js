@@ -1,8 +1,8 @@
 // Crustic Pizza: public pages, plus /admin where the shop edits hours, menu, toppings and contact details.
-// The first admin password is the ADMIN_PASSWORD secret in Cloudflare. It is never in this repo.
+// The admin password is the ADMIN_PASSWORD secret in Cloudflare. It is never in this repo.
 import { DurableObject } from 'cloudflare:workers';
 import { DEFAULTS, LOOKS, ALLERGENS } from './defaults.js';
-import { clean } from './content.js';
+import { clean, SECTIONS } from './content.js';
 import { renderPage, notFound, sitemap, llms } from './render.js';
 import { loginPage, adminPage } from './admin.js';
 
@@ -23,9 +23,9 @@ export class Store extends DurableObject {
     const past = (await this.ctx.storage.get('past')) || []; if (!past.length) return false;
     await this.ctx.storage.put({ site: { content: past[0].content, updated }, past: past.slice(1) }); return true;
   }
-  // Salted PBKDF2 hash. Changing the Cloudflare secret resets the password, in case it is forgotten.
+  // Salted PBKDF2 hash of the Cloudflare secret. The password can only be changed in Cloudflare, which also signs everyone out.
   async #record(secret) {
-    const seed = await sha('seed:' + secret); let r = await this.ctx.storage.get('password');
+    const seed = await sha('seed-v2:' + secret); let r = await this.ctx.storage.get('password');
     if (!r || r.seed !== seed) { const salt = random(); r = { seed, salt, hash: await derive(secret, salt) }; await this.ctx.storage.put('password', r); await this.ctx.storage.delete('sessions'); }
     return r;
   }
@@ -43,12 +43,6 @@ export class Store extends DurableObject {
   }
   async check(token, secret) { if (!token) return false; await this.#record(secret); const id = await sha(token); return ((await this.ctx.storage.get('sessions')) || []).some(s => s.until > Date.now() && equal(s.id, id)); }
   async logout(token) { const id = await sha(token); await this.ctx.storage.put('sessions', ((await this.ctx.storage.get('sessions')) || []).filter(s => s.id !== id)); }
-  async change(old, next, secret, ip) {
-    const { all, ok } = await this.#allowed(ip); if (!ok) return 'Too many tries. Wait 15 minutes.';
-    const r = await this.#record(secret);
-    if (!equal(await derive(old, r.salt), r.hash)) { await this.ctx.storage.put('fails', [...all, { ip, t: Date.now() }]); return 'The current password isn’t right.'; }
-    const salt = random(); await this.ctx.storage.put('password', { seed: r.seed, salt, hash: await derive(next, salt) }); await this.ctx.storage.delete('sessions'); return '';
-  }
 }
 
 const SAFE = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN', 'Strict-Transport-Security': 'max-age=31536000' };
@@ -73,17 +67,15 @@ async function admin(req, env, url, store) {
     if (!(await store.check(token, secret))) return reply({ error: 'You’ve been signed out. Sign in again.', signin: true }, 401);
     if (path === '/admin/logout') { await store.logout(token); return go('/admin', `${COOKIE}=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0`); }
     let data; try { data = JSON.parse(await req.text()); } catch { return reply({ error: 'Something went wrong. Try again.' }, 400); }
-    if (path === '/admin/save') { let c; try { c = clean(data); } catch (e) { return reply({ error: e.message }, 400); } await store.save(c, today()); return reply({ content: c }); }
+    if (path === '/admin/save') { const keys = Object.hasOwn(SECTIONS, data?.section) ? SECTIONS[data.section] : []; if (!keys.length) return reply({ error: 'Something went wrong. Reload the page and try again.' }, 400);
+      const c0 = (await store.read()).content; let c; try { c = clean({ ...c0, ...Object.fromEntries(keys.map(k => [k, data.content?.[k]])) }); } catch (e) { return reply({ error: e.message }, 400); } await store.save(c, today()); return reply({ content: c }); }
     if (path === '/admin/undo') return (await store.undo(today())) ? reply({ content: (await store.read()).content }) : reply({ error: 'There’s nothing to undo.' }, 400);
-    if (path === '/admin/password') {
-      const next = String(data.next || ''); if (next.length < 10 || next.length > 200) return reply({ error: 'Use at least 10 characters for the new password.' }, 400);
-      const error = await store.change(String(data.old || '').slice(0, 200), next, secret, ip); return error ? reply({ error }, 400) : reply({ signin: true });
-    }
     return reply({ error: 'Not found.' }, 404);
   }
-  if (path !== '/admin') return go('/admin');
+  const section = path.slice(7);
+  if (section && !Object.hasOwn(SECTIONS, section)) return go('/admin');
   if (!(await store.check(token, secret))) return html(loginPage(''));
-  return html(adminPage({ content: (await store.read()).content, looks: Object.keys(LOOKS), allergens: ALLERGENS }));
+  return html(adminPage(section, { content: (await store.read()).content, looks: Object.keys(LOOKS), allergens: ALLERGENS }));
 }
 
 export default {
