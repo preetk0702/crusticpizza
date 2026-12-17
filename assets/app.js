@@ -53,7 +53,8 @@
   let paused = false; try { paused = localStorage.getItem('flames') === 'off'; } catch (e) {}
   let frozen = performance.now() + 9000;
   const whileSeen = (el, draw) => { let seen = false, last = 0; new IntersectionObserver(e => seen = e[0].isIntersecting).observe(el); const tick = ms => { if (seen && ms - last > 30) { last = ms; draw(paused ? frozen : ms); } requestAnimationFrame(tick); }; requestAnimationFrame(tick); };
-  const hold = box => { const b = document.createElement('button'); b.type = 'button'; b.className = 'hold'; const name = () => { b.setAttribute('aria-label', paused ? 'Play flame animation' : 'Pause flame animation'); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paused ? 'M8 5v14l11-7z' : 'M7 5h3.500v14H7zM13.500 5H17v14h-3.500z'}"/></svg>`; }; name(); b.addEventListener('click', () => { paused = !paused; frozen = Math.max(performance.now(), 9000); try { localStorage.setItem('flames', paused ? 'off' : 'on'); } catch (e) {} name(); }); box.append(b); };
+// The control is a link in the footer, so it stays off the artwork
+  const hold = () => { const b = document.createElement('button'); b.type = 'button'; b.className = 'hold'; const name = () => { b.textContent = paused ? 'Play animation' : 'Pause animation'; }; name(); b.addEventListener('click', () => { paused = !paused; frozen = Math.max(performance.now(), 9000); try { localStorage.setItem('flames', paused ? 'off' : 'on'); } catch (e) {} name(); }); $('.fineprint nav').append(b); };
 
   // ---------- Home: the oven, bricks laid along an arch sized to the screen ----------
   if ($('.oven')) {
@@ -111,7 +112,7 @@
   }
   const t0 = performance.now();
   build(); addEventListener('resize', build);
-  if (!still) { whileSeen(oven, flames); hold(oven); }
+  if (!still) { whileSeen(oven, flames); hold(); }
   }
 
   // ---------- Pizza art: every pizza on the site is drawn from its topping list ----------
@@ -249,7 +250,7 @@
     };
     const glow = ms => { hx.clearRect(0, 0, hw, hh); const k = clamp((p - 3.7) / .7); if (k > 0) burn(hx, 0, hw, hh, ms / 1000, k, hw < 900 ? hh * .3 : Math.min(hh * .5, 460)); };
     size(); move(); addEventListener('resize', () => { size(); move(); if (still) glow(4000); });
-    if (still) glow(4000); else { addEventListener('scroll', move, { passive: true }); whileSeen(rise, glow); hold($('.pin-view')); }
+    if (still) glow(4000); else { addEventListener('scroll', move, { passive: true }); whileSeen(rise, glow); hold(); }
   }
 
   // ---------- Plaza map: walk the route when it comes into view ----------

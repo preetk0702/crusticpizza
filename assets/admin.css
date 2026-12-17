@@ -32,3 +32,4 @@ fieldset{border:0;padding:0;margin:1rem 0}legend{font-weight:700;padding:0}.tick
 .cards strong{display:block;font:400 1.6rem/1.1 Anton,sans-serif;text-transform:uppercase;margin-bottom:.4rem}
 @media(max-width:600px){header{gap:1rem;font-size:1rem}header img{height:34px}h1{font-size:2.25rem}}
 hr{border:0;border-top:2px solid var(--pine);margin:1.5rem 0}textarea{resize:vertical;line-height:1.5}.tick+.lead{font-size:1.125rem;margin-top:0}
+.opening{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem 2rem;background:var(--crust);border-radius:4px;padding:1.25rem 1.5rem;margin:1.25rem 0}.opening div{flex:1 1 20rem}.opening strong{font-size:1.25rem}.opening p{margin:.25rem 0 0}
