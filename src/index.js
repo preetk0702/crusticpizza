@@ -68,6 +68,7 @@ async function admin(req, env, url, store) {
     }
     if (!(await store.check(token, secret))) return reply({ error: 'You’ve been signed out. Sign in again.', signin: true }, 401);
     if (path === '/admin/logout') { await store.logout(token); return go('/admin', `${COOKIE}=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0`); }
+    if (path === '/admin/open') { const c = (await store.read()).content; await store.save({ ...c, notOpen: false, popup: { ...c.popup, on: false } }, today()); return go('/admin'); }
     let data; try { data = JSON.parse(await req.text()); } catch { return reply({ error: 'Something went wrong. Try again.' }, 400); }
     if (path === '/admin/save') { const keys = Object.hasOwn(SECTIONS, data?.section) ? SECTIONS[data.section] : []; if (!keys.length) return reply({ error: 'Something went wrong. Reload the page and try again.' }, 400);
       const c0 = (await store.read()).content; let c; try { c = clean({ ...c0, ...Object.fromEntries(keys.map(k => [k, data.content?.[k]])) }); } catch (e) { return reply({ error: e.message }, 400); } await store.save(c, today()); return reply({ content: c }); }
