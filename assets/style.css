@@ -225,7 +225,7 @@ a.svc:hover{color:#8E3519}
 .legal ul{list-style:disc;padding-left:1.25rem;display:grid;gap:.5rem}
 .legal .upd{margin-top:3rem;padding-top:1rem;border-top:1px solid rgba(31,42,35,.4)}
 
-.banner{background:var(--pine);color:var(--flour);text-align:center;font-weight:700;padding:.7rem var(--pad)}
+.banner{background:var(--pine);color:var(--flour);text-align:center;font-weight:700;padding:.7rem var(--pad)}.banner p+p{margin-top:.2rem}
 .has{display:block;font-size:1rem;margin-top:.2rem;opacity:.9}
 .order ul+h2{margin-top:2.5rem}
 

@@ -13,13 +13,15 @@
   const moves = (arr, i, name, draw) => { const b = (t, label, off, f) => el('button', { type: 'button', className: 'mini', disabled: off, 'aria-label': `${label} ${name || 'this item'}`, onclick: () => { f(); touch(); draw(); } }, t); return el('div', { className: 'moves' }, b('Up', 'Move up', !i, () => arr.splice(i - 1, 0, arr.splice(i, 1)[0])), b('Down', 'Move down', i === arr.length - 1, () => arr.splice(i + 1, 0, arr.splice(i, 1)[0])), b('Remove', 'Remove', false, () => arr.splice(i, 1))); };
   const group = (title, ...kids) => el('fieldset', {}, el('legend', {}, title), el('div', { className: 'ticks' }, ...kids));
   const toggle = (arr, v, on) => { const i = arr.indexOf(v); on && i < 0 ? arr.push(v) : !on && i >= 0 && arr.splice(i, 1); };
-  const box = (n, ...kids) => document.querySelector(`[data-box=${n}]`).replaceChildren(...kids);
+  const box = (n, ...kids) => document.querySelector(`[data-box=${n}]`)?.replaceChildren(...kids);
   const COUNT = { corn: 18, olive: 14, pepperoni: 14 };
   const svg = (w, cls) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', w); s.setAttribute('class', cls); s.setAttribute('aria-hidden', 'true'); return s; };
   const R = {
     hours: () => box('hours', ...c.hours.map((d, i) => el('div', { className: 'row', role: 'group', 'aria-label': DAYS[i] }, el('strong', {}, DAYS[i]), ...spanFields(d)))),
     holidays: () => box('holidays', ...(c.holidays.length ? c.holidays.map((h, i) => el('div', { className: 'card' }, el('div', { className: 'row' }, field('Name', h, 'name', { placeholder: 'Christmas Day' }), field('Date', h, 'date', { type: 'date', required: true }), ...spanFields(h)), el('div', { className: 'moves' }, el('button', { type: 'button', className: 'mini', 'aria-label': `Remove ${h.name || 'holiday'}`, onclick: () => { c.holidays.splice(i, 1); touch(); R.holidays(); } }, 'Remove')))) : [el('p', { className: 'none' }, 'No holidays added yet.')])),
-    contact: () => box('contact', el('div', { className: 'row' }, field('Phone number', c, 'phone', { type: 'tel', placeholder: '(770) 555-0100' })), el('div', { className: 'row' }, field('Message at the top of the website (optional)', c, 'notice', { wide: true, maxLength: 200, placeholder: 'Closing early today at 5 PM' })), ...[['toast', 'Toast'], ['doordash', 'DoorDash'], ['ubereats', 'Uber Eats']].map(([k, n]) => el('div', { className: 'row' }, field(`${n} ordering link`, c.links, k, { wide: true, type: 'url', placeholder: 'https://' })))),
+    phone: () => box('phone', el('div', { className: 'row' }, field('Phone number', c, 'phone', { type: 'tel', placeholder: '(770) 555-0100' }))),
+    message: () => box('message', el('div', { className: 'row' }, field('Message', c, 'notice', { wide: true, maxLength: 200 }))),
+    links: () => box('links', ...[['toast', 'Toast'], ['doordash', 'DoorDash'], ['ubereats', 'Uber Eats']].map(([k, n]) => el('div', { className: 'row' }, field(`${n} link`, c.links, k, { wide: true, type: 'url', placeholder: 'https://' })))),
     menu: () => box('menu', tick('This menu is a sample (shows a notice on the website)', c.sample, v => { c.sample = v; }), el('div', { className: 'row' }, field('Smaller size name', c.sizes, 0), field('Larger size name', c.sizes, 1))),
     pizzas: () => box('pizzas', ...c.pizzas.map((p, i) => {
       const pic = svg('-210 -210 420 420', 'pic'), draw = () => { const t = p.toppings.map(id => c.toppings.find(x => x.id === id)).filter(Boolean), k = t.length > 4 ? 4 / t.length : 1; art?.paint(pic, p.sauce, t.map(x => `${x.look}:${Math.round((COUNT[x.look] || 9) * k)}`).join(' ')); };
@@ -32,14 +34,13 @@
   };
   const all = () => Object.values(R).forEach(f => f());
   const open = n => { const d = document.querySelector(`[data-box=${n}]`).lastElementChild; if (d.tagName === 'DETAILS') d.open = true; d.querySelector('input')?.focus(); };
-  const FRESH = { holidays: () => ({ name: '', date: '', closed: true, open: '11:00', close: '20:00' }), pizzas: () => ({ name: '', desc: '', small: '', large: '', sauce: 'red', toppings: [], allergens: [] }), sides: () => ({ name: '', desc: '', price: '', allergens: [] }), toppings: () => ({ id: 'new-' + Date.now(), label: '', look: 'cubes' }) };
+  const FRESH = { holidays: () => ({ name: '', date: '', closed: true, open: '11:00', close: '20:00' }), pizzas: () => ({ name: '', desc: '', small: '', large: '', sauce: 'red', toppings: [], allergens: [] }), sides: () => ({ name: '', desc: '', price: '', allergens: [] }), toppings: () => ({ id: '', label: '', look: 'cubes' }) };
   document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const n = b.dataset.add; c[n].push(FRESH[n]()); touch(); R[n](); open(n); });
-  $('[data-copy]').onclick = () => { c.hours = c.hours.map(() => ({ ...c.hours[0] })); touch(); R.hours(); };
+  const copy = $('[data-copy]'); if (copy) copy.onclick = () => { c.hours = c.hours.map(() => ({ ...c.hours[0] })); touch(); R.hours(); };
   const post = async (url, body) => { const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }), d = await r.json(); if (!r.ok) throw Object.assign(new Error(d.error || 'That didn’t work. Try again.'), d); return d; };
   const run = async (url, body, done) => { const b = $('[data-save]'); b.disabled = true; say('Saving…'); try { c = (await post(url, body)).content; dirty = false; all(); say(done); } catch (e) { b.disabled = !dirty; say(e instanceof TypeError ? 'Couldn’t reach the website. Check your internet and try again.' : e.message, true); } };
-  $('[data-save]').onclick = () => run('/admin/save', c, 'Saved. The website is updated.');
+  $('[data-save]').onclick = () => run('/admin/save', { section: D.section, content: c }, 'Saved. The website is updated.');
   $('[data-undo]').onclick = () => run('/admin/undo', null, 'The last save was undone.');
-  $('[data-pw]').onsubmit = async e => { e.preventDefault(); const f = e.target, m = $('[data-pwmsg]'); try { await post('/admin/password', { old: f.old.value, next: f.next.value }); dirty = false; location.reload(); } catch (x) { m.textContent = x.message; m.className = 'bad'; } };
   addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
   all();
 })();
