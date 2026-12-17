@@ -26,4 +26,10 @@ Online ordering through Toast, DoorDash and Uber Eats is being set up. The links
 
 ## Pages
 
-- [Homepage](https://thecrusticpizza.com/): menu, hours, directions inside the plaza, ordering
+- [Home](https://thecrusticpizza.com/)
+- [Menu](https://thecrusticpizza.com/menu)
+- [Build a pizza](https://thecrusticpizza.com/build)
+- [Our pizza](https://thecrusticpizza.com/our-pizza)
+- [Find us](https://thecrusticpizza.com/find-us)
+- [FAQ](https://thecrusticpizza.com/faq)
+- [Order](https://thecrusticpizza.com/order)

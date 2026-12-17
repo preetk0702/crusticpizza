@@ -7,9 +7,41 @@
 
   // Open or closed right now, in Lilburn time
   const hour = +new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(new Date());
-  $('[data-status]').textContent = hour < OPEN ? 'Opens today at 11 AM' : hour < CLOSE ? 'Open now until 8 PM' : 'Closed now, opens tomorrow at 11 AM';
+  const status = hour < OPEN ? 'Opens today at 11 AM' : hour < CLOSE ? 'Open now until 8 PM' : 'Closed now, opens tomorrow at 11 AM';
+  $$('[data-status]').forEach(e => e.textContent = status);
 
-  // ---------- The oven: bricks laid along an arch sized to the screen ----------
+  // ---------- Fire: layered flat flames, low in the middle so the words stay clear ----------
+  const layers = [['#8E3519', 1, .0], ['#C04E2B', .8, 1.7], ['#D98A4A', .52, 3.1], ['#F3C98B', .27, 4.6]];
+  const embers = Array.from({ length: 16 }, (_, i) => ({ x: (i * .618) % 1, s: .5 + (i * .37) % 1, p: (i * .29) % 1 }));
+  function burn(ctx, x, w, H, t, lit, base) {
+    const cx = x + w / 2, rx = w / 2;
+    const gl = ctx.createLinearGradient(0, H, 0, H * .35); gl.addColorStop(0, `rgba(192,78,43,${.5 * lit})`); gl.addColorStop(1, 'rgba(192,78,43,0)');
+    ctx.fillStyle = gl; ctx.fillRect(x, 0, w, H);
+    const gap = Math.max(46, w / 15);
+    layers.forEach(([col, size, ph], L) => {
+      ctx.fillStyle = col; ctx.beginPath();
+      const n = Math.ceil(w / gap) + 2;
+      for (let i = -1; i < n; i++) {
+        const bx = x + (i + (L % 2 ? .5 : 0)) * gap, u = Math.abs((bx - cx) / rx), side = .36 + .64 * Math.pow(Math.min(1, u), 2.2);
+        const fl = .78 + .16 * Math.sin(t * 2.3 + i * 2.4 + ph) + .12 * Math.sin(t * 4.1 + i * 1.3 + ph * 2);
+        const h = base * size * side * fl * (.82 + .3 * Math.sin(i * 5.1 + ph)) * lit, bw = gap * (.95 - L * .1), sway = Math.sin(t * 1.9 + i * 1.7 + ph) * gap * .24;
+        const tx = bx + sway, ty = H - h;
+        ctx.moveTo(bx - bw, H + 4);
+        ctx.bezierCurveTo(bx - bw * 1.25, H - h * .34, bx - bw * .1 + sway * .4, H - h * .44, bx - bw * .12 + sway * .5, H - h * .68);
+        ctx.quadraticCurveTo(bx - bw * .1 + sway * .6, H - h * .86, tx, ty);
+        ctx.bezierCurveTo(tx + bw * .02, H - h * .8, bx + bw * .55, H - h * .66, bx + bw * .5, H - h * .5);
+        ctx.bezierCurveTo(bx + bw * .85, H - h * .42, bx + bw * 1.15, H - h * .25, bx + bw, H + 4);
+        ctx.closePath();
+      }
+      ctx.fill();
+    });
+    ctx.fillStyle = '#D98A4A';
+    embers.forEach(e => { const q = (t * .12 * e.s + e.p) % 1, ex = x + e.x * w + Math.sin(t * e.s + e.p * 9) * 18, s = 2.6 * (1 - q) * lit; ctx.fillRect(ex, H - base * .25 - q * H * .6, s, s); });
+  }
+  const whileSeen = (el, draw) => { let seen = false, last = 0; new IntersectionObserver(e => seen = e[0].isIntersecting).observe(el); const tick = ms => { if (seen && ms - last > 30) { last = ms; draw(ms); } requestAnimationFrame(tick); }; requestAnimationFrame(tick); };
+
+  // ---------- Home: the oven, bricks laid along an arch sized to the screen ----------
+  if ($('.oven')) {
   const oven = $('.oven'), svg = $('.bricks'), cv = $('.fire'), ctx = cv.getContext('2d');
   let W = 0, H = 0, arch, first = true;
   function build() {
@@ -55,48 +87,19 @@
     if (still) flames(4000);
   }
 
-  // ---------- Fire: layered flat flames, low in the middle so the words stay clear ----------
-  const layers = [['#8E3519', 1, .0], ['#C04E2B', .8, 1.7], ['#D98A4A', .52, 3.1], ['#F3C98B', .27, 4.6]];
-  const embers = Array.from({ length: 16 }, (_, i) => ({ x: (i * .618) % 1, s: .5 + (i * .37) % 1, p: (i * .29) % 1 }));
   function flames(ms) {
-    const { x, rx, ry, cx, sy } = arch, w = rx * 2, t = ms / 1000;
-    const up = still ? 1 : Math.min(1, Math.max(0, (ms - t0 - 900) / 1100)), lit = up * up * (3 - 2 * up);
+    const { x, rx, ry, cx, sy } = arch, up = still ? 1 : Math.min(1, Math.max(0, (ms - t0 - 900) / 1100)), lit = up * up * (3 - 2 * up);
     ctx.clearRect(0, 0, W, H);
     if (!lit) return;
-    ctx.save(); ctx.beginPath(); ctx.moveTo(x, H); ctx.lineTo(x, sy); ctx.ellipse(cx, sy, rx, ry, 0, Math.PI, 0); ctx.lineTo(x + w, H); ctx.closePath(); ctx.clip();
-    const gl = ctx.createLinearGradient(0, H, 0, H * .35); gl.addColorStop(0, `rgba(192,78,43,${.5 * lit})`); gl.addColorStop(1, 'rgba(192,78,43,0)');
-    ctx.fillStyle = gl; ctx.fillRect(x, 0, w, H);
-    const base = Math.min(H * .46, 400), gap = Math.max(46, w / 15);
-    layers.forEach(([col, size, ph], L) => {
-      ctx.fillStyle = col; ctx.beginPath();
-      const n = Math.ceil(w / gap) + 2;
-      for (let i = -1; i < n; i++) {
-        const bx = x + (i + (L % 2 ? .5 : 0)) * gap, u = Math.abs((bx - cx) / rx), side = .36 + .64 * Math.pow(Math.min(1, u), 2.2);
-        const fl = .78 + .16 * Math.sin(t * 2.3 + i * 2.4 + ph) + .12 * Math.sin(t * 4.1 + i * 1.3 + ph * 2);
-        const h = base * size * side * fl * (.82 + .3 * Math.sin(i * 5.1 + ph)) * lit, bw = gap * (.95 - L * .1), sway = Math.sin(t * 1.9 + i * 1.7 + ph) * gap * .24;
-        const tx = bx + sway, ty = H - h;
-        ctx.moveTo(bx - bw, H + 4);
-        ctx.bezierCurveTo(bx - bw * 1.25, H - h * .34, bx - bw * .1 + sway * .4, H - h * .44, bx - bw * .12 + sway * .5, H - h * .68);
-        ctx.quadraticCurveTo(bx - bw * .1 + sway * .6, H - h * .86, tx, ty);
-        ctx.bezierCurveTo(tx + bw * .02, H - h * .8, bx + bw * .55, H - h * .66, bx + bw * .5, H - h * .5);
-        ctx.bezierCurveTo(bx + bw * .85, H - h * .42, bx + bw * 1.15, H - h * .25, bx + bw, H + 4);
-        ctx.closePath();
-      }
-      ctx.fill();
-    });
-    ctx.fillStyle = '#D98A4A';
-    embers.forEach(e => { const q = (t * .12 * e.s + e.p) % 1, ex = x + e.x * w + Math.sin(t * e.s + e.p * 9) * 18, s = 2.6 * (1 - q) * lit; ctx.fillRect(ex, H - base * .25 - q * H * .6, s, s); });
-    ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.moveTo(x, H); ctx.lineTo(x, sy); ctx.ellipse(cx, sy, rx, ry, 0, Math.PI, 0); ctx.lineTo(x + rx * 2, H); ctx.closePath(); ctx.clip();
+    burn(ctx, x, rx * 2, H, ms / 1000, lit, Math.min(H * .46, 400)); ctx.restore();
   }
-  let t0 = performance.now(), seen = true, last = 0;
+  const t0 = performance.now();
   build(); addEventListener('resize', build);
-  if (!still) {
-    new IntersectionObserver(e => seen = e[0].isIntersecting).observe(oven);
-    const tick = ms => { if (seen && ms - last > 30) { last = ms; flames(ms); } requestAnimationFrame(tick); };
-    requestAnimationFrame(tick);
+  if (!still) whileSeen(oven, flames);
   }
 
-  // ---------- The pizza: drawn from each menu item's toppings ----------
+  // ---------- Pizza art: every pizza on the site is drawn from its topping list ----------
   const C = { pine: '#1F2A23', brick: '#C04E2B', flour: '#F2E8D6', crust: '#D2B48C', char: '#2B1F1A' };
   const blob = (R, r, n, j) => { const p = Array.from({ length: n }, (_, i) => { const a = i / n * 6.283, q = r * (1 - j / 2 + R() * j); return [Math.cos(a) * q, Math.sin(a) * q]; });
     let d = ''; p.forEach((v, i) => { const w = p[(i + 1) % n], mx = (v[0] + w[0]) / 2, my = (v[1] + w[1]) / 2; d += (i ? 'Q' + f(v[0]) + ' ' + f(v[1]) + ' ' : 'M') + f(mx) + ' ' + f(my); }); const v = p[0], w = p[1]; return d + `Q${f(v[0])} ${f(v[1])} ${f((v[0] + w[0]) / 2)} ${f((v[1] + w[1]) / 2)}Z`; };
@@ -114,23 +117,99 @@
     onion: () => `<path d="M-21 8A22 22 0 0 1 21 8" ${ring('#8A4A55', 5)}/><path d="M-13 12A14 14 0 0 1 13 12" ${ring('#FBF5E9', 4)}/>`,
     chicken: R => P(blob(R, 17, 7, .45), '#E8CFA4') + `<path d="M-8-4L6-8M-7 4L8 0" ${ring('#A8743F', 2.500)}/>`
   };
-  const pz = $('.pizza');
-  (() => { // crust and base never change, so draw them once
-    const R = rng(21), chars = Array.from({ length: 46 }, (_, i) => { const a = i / 46 * 6.283 + R() * .1, r = 184 + R() * 13; return `<g transform="translate(${f(Math.cos(a) * r)} ${f(Math.sin(a) * r)}) rotate(${f(a * 57.3 + 90)})"><path d="${blob(R, 3 + R() * 8, 7, .6)}" transform="scale(1.4 .6)" fill="${R() > .45 ? '#8A5A36' : C.char}"/></g>`; }).join('');
-    pz.innerHTML = P(blob(R, 203, 30, .035), '#A8743F') + P(blob(R, 198, 30, .035), C.crust) + chars + P(blob(R, 172, 34, .04), C.brick, 'class="sauce"') + P(blob(R, 161, 26, .07), '#EBC98F') + [...Array(13)].map(() => { const a = R() * 6.283, r = Math.sqrt(R()) * 125; return P(blob(R, 16 + R() * 16, 9, .4), '#F3DDB0', `transform="translate(${f(Math.cos(a) * r)} ${f(Math.sin(a) * r)})"`); }).join('') + '<g class="tops"></g>';
-  })();
-  function top(li) {
-    $('.sauce', pz).setAttribute('fill', { red: C.brick, white: '#F6EBD2', bbq: '#6A2C1A' }[li.dataset.sauce]);
-    const list = li.dataset.top.split(' ').flatMap(s => { const [k, n] = s.split(':'); return Array.from({ length: +n }, (_, i) => [k, (i + .5) / n]); }).sort((a, b) => a[1] - b[1]);
-    const R = rng(list.length * 31 + 5), n = list.length;
-    $('.tops', pz).innerHTML = list.map(([k], i) => { const r = 138 * Math.sqrt((i + .5) / n), a = i * 2.39996; return `<g transform="translate(${f(Math.cos(a) * r)} ${f(Math.sin(a) * r)}) rotate(${f(R() * 360)})"><g class="tp" style="animation-delay:${i * 14}ms">${tops[k](R)}</g></g>`; }).join('');
-  }
-  const pies = $$('.pie');
-  const pick = li => { if (li.classList.contains('on')) return; pies.forEach(p => { const on = p === li; p.classList.toggle('on', on); $('button', p).setAttribute('aria-pressed', on); }); top(li); };
-  pies.forEach(li => li.addEventListener('click', () => pick(li)));
-  top(pies[0]);
+  const crustArt = () => { const R = rng(21); return P(blob(R, 203, 30, .035), '#A8743F') + P(blob(R, 198, 30, .035), C.crust) + Array.from({ length: 46 }, (_, i) => { const a = i / 46 * 6.283 + R() * .1, r = 184 + R() * 13; return `<g transform="translate(${f(Math.cos(a) * r)} ${f(Math.sin(a) * r)}) rotate(${f(a * 57.3 + 90)})"><path d="${blob(R, 3 + R() * 8, 7, .6)}" transform="scale(1.4 .6)" fill="${R() > .45 ? '#8A5A36' : C.char}"/></g>`; }).join(''); };
+  const SAUCE = { red: C.brick, white: '#F6EBD2', bbq: '#6A2C1A' };
+  const sauceArt = s => P(blob(rng(5), 172, 34, .04), SAUCE[s], 'class="sauce"');
+  const cheeseArt = () => { const R = rng(9); return P(blob(R, 161, 26, .07), '#EBC98F') + [...Array(13)].map(() => { const a = R() * 6.283, r = Math.sqrt(R()) * 125; return P(blob(R, 16 + R() * 16, 9, .4), '#F3DDB0', `transform="translate(${f(Math.cos(a) * r)} ${f(Math.sin(a) * r)})"`); }).join(''); };
+  const topsArt = (str, drop) => {
+    const list = str.split(' ').filter(Boolean).flatMap((s, g) => { const [k, n] = s.split(':'); return Array.from({ length: +n }, (_, i) => [k, (i + .5) / n + g * 1e-4]); }).sort((a, b) => a[1] - b[1]);
+    const R = rng(list.length * 31 + 5), n = list.length, size = n > 46 ? Math.max(.66, Math.sqrt(46 / n)) : 1;
+    return list.map(([k], i) => { const r = 138 * Math.sqrt((i + .5) / n), a = i * 2.39996; return `<g transform="translate(${f(Math.cos(a) * r)} ${f(Math.sin(a) * r)}) rotate(${f(R() * 360)}) scale(${size.toFixed(2)})"><g${drop ? ` class="tp" style="animation-delay:${Math.min(600, i * 14)}ms"` : ''}>${tops[k](R)}</g></g>`; }).join('');
+  };
+  const paint = (svg, sauce, str, drop) => {
+    if (!$('.tops', svg)) svg.innerHTML = crustArt() + sauceArt(sauce) + cheeseArt() + '<g class="tops"></g>';
+    $('.sauce', svg).setAttribute('fill', SAUCE[sauce]); $('.tops', svg).innerHTML = topsArt(str, drop);
+  };
 
-  // ---------- Plaza map: walk the route once when it comes into view ----------
+  // ---------- Phone navigation ----------
+  const burger = $('.burger');
+  const nav = open => { document.documentElement.classList.toggle('open', open); burger.setAttribute('aria-expanded', open); };
+  if (burger) { burger.addEventListener('click', () => nav(burger.getAttribute('aria-expanded') !== 'true')); addEventListener('keydown', e => { if (e.key === 'Escape') nav(false); }); addEventListener('pagehide', () => nav(false)); matchMedia('(min-width: 901px)').addEventListener('change', () => nav(false)); }
+
+  // ---------- Home: the pizza wheel ----------
+  const spin = $('.spin');
+  if (spin) {
+    const wheel = $('.wheel'), items = $$('li', wheel), step = 360 / items.length, say = $('.say'), tones = ['cream', 'brick', 'pine', 'crust']; let at = 0;
+    items.forEach((li, i) => { li.style.setProperty('--a', i * step + 'deg'); paint($('svg', li), li.dataset.sauce, li.dataset.top); });
+    const go = d => {
+      at += d; const i = ((at % items.length) + items.length) % items.length, li = items[i];
+      wheel.style.setProperty('--turn', -at * step + 'deg'); spin.dataset.tone = tones[i % 4];
+      say.classList.remove('in'); void say.offsetWidth; say.classList.add('in');
+      $('h2', say).textContent = li.dataset.name; $('p', say).textContent = li.dataset.desc;
+    };
+    $$('[data-dir]', spin).forEach(b => b.addEventListener('click', () => go(+b.dataset.dir)));
+    spin.addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); });
+    let x0 = null; wheel.addEventListener('pointerdown', e => { x0 = e.clientX; });
+    addEventListener('pointerup', e => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); else if (Math.abs(e.clientX - innerWidth / 2) > innerWidth * .22) go(e.clientX > innerWidth / 2 ? 1 : -1); });
+    addEventListener('pointercancel', () => x0 = null);
+    paint($('.demo'), 'red', 'pepperoni:8 mushroom:7 olive:9 basil:5');
+    $('.stack').innerHTML = [[150, crustArt()], [60, sauceArt('red')], [-30, cheeseArt()], [-120, topsArt('pepperoni:9 basil:6 olive:8')]].map(([y, a], i) => `<g class="ly" style="--i:${i}"><g transform="translate(0 ${y}) scale(1 .42)">${a}</g></g>`).join('');
+  }
+
+  // ---------- Menu ----------
+  const pies = $$('.pie');
+  if (pies.length) {
+    const show = (li, drop) => paint($('.pizza'), li.dataset.sauce, li.dataset.top, drop);
+    const pick = li => { if (li.classList.contains('on')) return; pies.forEach(p => { const on = p === li; p.classList.toggle('on', on); $('button', p).setAttribute('aria-pressed', on); }); show(li, true); };
+    pies.forEach(li => li.addEventListener('click', () => pick(li)));
+    show(pies[0], true);
+  }
+
+  // ---------- Build a pizza ----------
+  const form = $('.tools');
+  if (form) {
+    const boxes = $$('[name=t]', form), radios = $$('[name=s]', form), sum = $('.sum'), names = { red: 'tomato sauce', white: 'garlic oil', bbq: 'barbecue sauce' };
+    $$('[data-icon]', form).forEach(s => s.innerHTML = `<g transform="scale(${s.dataset.icon === 'mozz' ? .7 : 1})">${tops[s.dataset.icon](rng(3))}</g>`);
+    const state = () => ({ s: radios.find(r => r.checked).value, t: boxes.filter(b => b.checked) });
+    const text = () => { const { s, t } = state(), l = t.map(b => b.dataset.label.toLowerCase()); return (l.length ? 'Pizza with ' + names[s] + ', cheese, ' + (l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l.at(-1) : l[0]) : 'Cheese pizza with ' + names[s]); };
+    const draw = () => { const { s, t } = state(), k = t.length > 4 ? 4 / t.length : 1; paint($('.pizza'), s, t.map(b => b.value + ':' + Math.max(4, Math.round(b.dataset.n * k))).join(' '), true); sum.textContent = text(); history.replaceState(null, '', t.length || s !== 'red' ? '#' + [s, ...t.map(b => b.value)].join('+') : location.pathname); };
+    const load = (s, list) => { radios.forEach(r => r.checked = r.value === s); boxes.forEach(b => b.checked = list.includes(b.value)); if (!radios.some(r => r.checked)) radios[0].checked = true; draw(); };
+    form.addEventListener('change', draw); form.addEventListener('submit', e => e.preventDefault());
+    $('[data-random]').addEventListener('click', () => { const n = 2 + Math.floor(Math.random() * 3); load(radios[Math.floor(Math.random() * 3)].value, boxes.map(b => [Math.random(), b.value]).sort((a, b) => a[0] - b[0]).slice(0, n).map(v => v[1])); });
+    $('[data-clear]').addEventListener('click', () => load('red', []));
+    const share = $('[data-share]');
+    share.addEventListener('click', async () => {
+      const msg = text() + ', from Crustic Pizza', url = location.href;
+      try { if (navigator.share && matchMedia('(pointer: coarse)').matches) return void await navigator.share({ title: 'My Crustic pizza', text: msg, url }); await navigator.clipboard.writeText(msg + '\n' + url); share.textContent = 'Link copied'; }
+      catch (e) { if (e.name !== 'AbortError') share.textContent = 'Copy the link from your address bar'; }
+      setTimeout(() => share.textContent = 'Share this pizza', 2400);
+    });
+    const h = location.hash.slice(1).split('+'); load(names[h[0]] ? h[0] : 'red', h[0] ? h.slice(1) : ['pepperoni', 'basil']);
+  }
+
+  // ---------- Our pizza: layers drop into place as you scroll ----------
+  const rise = $('.rise');
+  if (rise) {
+    const plate = $('.plate'), heat = $('.heat'), hx = heat.getContext('2d'), steps = $$('.rise li'), clamp = v => Math.min(1, Math.max(0, v));
+    const art = [crustArt(), sauceArt('red'), cheeseArt(), topsArt('pepperoni:9 mushroom:6 olive:8 basil:6')];
+    plate.innerHTML = [...Array(7)].map((_, i) => `<i style="transform:translateZ(${i * 3 - 21}px)"></i>`).join('') + art.map(a => `<svg viewBox="-210 -210 420 420">${a}</svg>`).join('');
+    const lay = $$('svg', plate), base = $$('i', plate); let p = 0, hw = 0, hh = 0;
+    const size = () => { const d = Math.min(devicePixelRatio || 1, 1.5); hw = heat.clientWidth; hh = heat.clientHeight; heat.width = hw * d; heat.height = hh * d; hx.setTransform(d, 0, 0, d, 0, 0); };
+    const move = () => {
+      const r = rise.getBoundingClientRect(); p = still ? 4.5 : clamp(-r.top / (r.height - innerHeight)) * 5;
+      const ease = v => 1 - Math.pow(1 - clamp(v), 3);
+      lay.forEach((s, i) => { const k = i ? ease((p - i + .1) / .6) : 1; s.style.transform = `translateZ(${i * 5 + (1 - k) * 520}px)`; s.style.opacity = clamp(k * 1.6); });
+      plate.style.transform = `rotateX(${56 - clamp(p - 4) * 22}deg) rotateZ(${-20 + p * 26}deg)`;
+      steps.forEach((s, i) => { const on = Math.min(4, Math.floor(p)) === i; s.classList.toggle('on', on); });
+    };
+    const glow = ms => { hx.clearRect(0, 0, hw, hh); const k = clamp((p - 3.7) / .7); if (k > 0) burn(hx, 0, hw, hh, ms / 1000, k, hw < 900 ? hh * .3 : Math.min(hh * .5, 460)); };
+    size(); move(); addEventListener('resize', () => { size(); move(); if (still) glow(4000); });
+    if (still) glow(4000); else { addEventListener('scroll', move, { passive: true }); whileSeen(rise, glow); }
+  }
+
+  // ---------- Plaza map: walk the route when it comes into view ----------
   const plan = $('.plan');
-  if (!still) { plan.classList.add('wait'); const io = new IntersectionObserver(e => { if (e[0].isIntersecting) { plan.classList.replace('wait', 'go'); io.disconnect(); } }, { threshold: .45 }); io.observe(plan); }
+  if (plan && !still) { plan.classList.add('wait'); const io = new IntersectionObserver(e => { if (e[0].isIntersecting) { plan.classList.replace('wait', 'go'); io.disconnect(); } }, { threshold: .35 }); io.observe(plan); }
+  const replay = $('[data-replay]');
+  if (replay) { if (still) replay.hidden = true; replay.addEventListener('click', () => { plan.classList.remove('wait', 'go'); void plan.getBoundingClientRect(); plan.classList.add('go'); if (innerWidth < 900) plan.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); }
 })();
