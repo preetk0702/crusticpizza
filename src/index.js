@@ -14,7 +14,8 @@ const random = () => hex(crypto.getRandomValues(new Uint8Array(32)));
 const equal = (a, b) => { const x = enc.encode(a), y = enc.encode(b); return x.length === y.length && crypto.subtle.timingSafeEqual(x, y); };
 
 export class Store extends DurableObject {
-  async read() { return (await this.ctx.storage.get('site')) || { content: DEFAULTS, updated: '2026-12-17' }; }
+  // Defaults fill in any setting added after the last save.
+  async read() { const s = await this.ctx.storage.get('site'); return s ? { ...s, content: { ...DEFAULTS, ...s.content } } : { content: DEFAULTS, updated: '2026-12-17' }; }
   async save(content, updated) {
     const past = (await this.ctx.storage.get('past')) || [], was = await this.read();
     await this.ctx.storage.put({ site: { content, updated }, past: [was, ...past].slice(0, 10) });
