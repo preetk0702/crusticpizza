@@ -8,7 +8,7 @@ Sign in at https://thecrusticpizza.com/admin to change hours, holiday hours, pho
 
 ## Password
 
-The first password is the `ADMIN_PASSWORD` secret in Cloudflare (Workers & Pages, crusticpizza, Settings, Variables and Secrets), at least 10 characters. It can then be changed on the admin page, where it is stored only as a salted hash. Forgot it? Put a new value in `ADMIN_PASSWORD` and use that. Never put a password in this repo, because the repo is public.
+The password is the `ADMIN_PASSWORD` secret in Cloudflare (Workers & Pages, crusticpizza, Settings, Variables and Secrets), at least 10 characters. It can only be changed there, and changing it signs everyone out. The admin page checks sign-ins against a salted hash. Never put a password in this repo, because the repo is public.
 
 ## Files
 
