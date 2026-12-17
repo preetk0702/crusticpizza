@@ -136,7 +136,7 @@ ${banner(c)}<header class="bar"><a href="/" class="brand"><img src="/logo-horizo
 ${body}
 </main>
 <footer><div class="wall" aria-hidden="true"></div><div class="foot">
-<a href="/"><img src="/logo-light.svg" width="552" height="376" alt="Crustic Pizza, established 2024" loading="lazy"></a>
+<a href="/"><img src="/logo-light.svg" width="552" height="376" alt="Crustic Pizza, established 2026" loading="lazy"></a>
 <nav aria-label="Footer">${links}<a href="/order"${cur('/order')}>Order</a></nav>
 <div><h2>Visit</h2><address>Plaza Las Americas, Suite I1<br>733 Pleasant Hill Rd<br>Lilburn, GA 30047</address><p><a href="${GD}" rel="noopener">Get directions</a></p>${tel ? `<p><a href="tel:+1${tel}">${pretty(tel)}</a></p>` : ''}</div>
 <div><h2>Hours</h2><p>${t.rows}</p><p data-status></p></div></div><div class="fineprint"><p>© ${now().slice(0, 4)} Crustic Pizza</p><nav aria-label="Policies">${LEGAL.map(([p, n]) => `<a href="${p}"${cur(p)}>${n}</a>`).join('')}</nav></div></footer>
