@@ -153,6 +153,25 @@
     $('.sauce', svg).setAttribute('fill', SAUCE[sauce]); $('.tops', svg).innerHTML = topsArt(str, drop);
   };
 
+  // Pasta and wings, drawn in the same cut-paper style
+  const plate = rim => `<circle r="202" fill="${rim}"/><circle r="186" fill="#FBF5E9"/><circle r="150" fill="none" stroke="${C.crust}" stroke-width="3"/>`;
+  const DISH = {
+    pasta: () => {
+      const R = rng(12), arcs = Array.from({ length: 64 }, (_, i) => { const q = i / 64, r = 26 + R() * 92 * (1 - q * .35), cx = (R() - .5) * 56, cy = (R() - .5) * 56, a = R() * 6.28, b = a + 1.6 + R() * 2.4, p = t => f(cx + Math.cos(t) * r) + ' ' + f(cy + Math.sin(t) * r * .92); return `M${p(a)}A${f(r)} ${f(r * .92)} 0 ${b - a > 3.14 ? 1 : 0} 1 ${p(b)}`; });
+      return plate(C.pine) + `<circle r="112" fill="#D9A95B"/>` + arcs.map(d => `<path d="${d}" ${ring('#C28A3C', 13)}/><path d="${d}" ${ring('#F0CF8E', 8.500)}/>`).join('') + P(blob(R, 74, 13, .3), C.brick) + P(blob(R, 46, 11, .4), '#D2633D', 'transform="translate(-10 -12)"')
+        + [[-34, -22, 30], [32, -30, 28], [4, 30, 31]].map(([x, y, r]) => `<g transform="translate(${x} ${y})">${P(blob(R, r, 11, .14), '#5B3626')}${P(blob(R, r * .62, 9, .3), '#7A4A34', 'transform="translate(-5 -6)"')}</g>`).join('')
+        + [[-70, 42, 40], [66, 34, -50], [10, -72, 100]].map(([x, y, a]) => `<g transform="translate(${x} ${y}) rotate(${a})">${tops.basil(R)}</g>`).join('') + Array.from({ length: 26 }, () => { const a = R() * 6.28, r = Math.sqrt(R()) * 92; return `<path d="M-5 0L5 2" transform="translate(${f(Math.cos(a) * r)} ${f(Math.sin(a) * r)}) rotate(${f(R() * 180)})" ${ring('#FFFCF5', 3.500)}/>`; }).join('');
+    },
+    wings: () => {
+      const R = rng(4), drum = 'M-50 4C-54-26-22-38 4-28C22-21 30-12 50-9C56-19 68-14 65-4C72 2 64 14 55 9C34 10 26 20 8 28C-18 38-46 30-50 4Z', flat = 'M-48-8C-44-28-14-26 4-22C26-24 48-20 50-2C52 18 28 24 4 22C-18 28-52 20-48-8Z';
+      const wing = (x, y, a, k) => `<g transform="translate(${x} ${y}) rotate(${a})">${k ? P(flat, '#8E3519') + P(flat, C.brick, 'transform="translate(-2 -4) scale(.93)"') : P('M40-12C56-24 76-16 70-3C78 6 64 18 52 10Z', '#EBD3A6') + P(drum, '#8E3519') + P('M40-12C56-24 76-16 70-3C78 6 64 18 52 10Z', '#F2E0BE') + P(drum, C.brick, 'transform="translate(-4 -3) scale(.9)"')}<path d="M-30-10C-16-19 0-18 12-13" ${ring('#E58A5C', 7)}/>${[0, 1, 2, 3].map(() => `<circle cx="${f((R() - .6) * 60)}" cy="${f((R() - .3) * 22)}" r="2.4" fill="#5E2310"/>`).join('')}</g>`;
+      return plate(C.brick) + [[118, -62, 62], [132, -44, 58], [140, -20, 52]].map(([x, y, a]) => `<g transform="translate(${x} ${y}) rotate(${a})"><rect x="-46" y="-8" width="92" height="16" rx="7" fill="#8FA86A"/><path d="M-38-2H38" ${ring('#C3D3A0', 3)}/></g>`).join('')
+        + `<circle cx="70" cy="80" r="50" fill="${C.pine}"/><circle cx="70" cy="80" r="41" fill="#FFFCF5"/>` + Array.from({ length: 9 }, () => `<path d="M-3 0H3" transform="translate(${f(70 + (R() - .5) * 52)} ${f(80 + (R() - .5) * 52)}) rotate(${f(R() * 180)})" ${ring('#3E5B45', 3)}/>`).join('')
+        + wing(-84, -66, -20, 0) + wing(22, -98, 14, 1) + wing(-106, 22, 78, 1) + wing(-12, -24, 152, 0) + wing(-48, 88, -38, 0) + wing(44, -30, 64, 1);
+    }
+  };
+  $$('[data-dish]').forEach(s => { s.innerHTML = DISH[s.dataset.dish](); });
+
   // The admin page uses the same drawings
   window.crustic = { paint, icon: (svg, look) => { svg.innerHTML = tops[look](rng(3)); } };
 
@@ -199,9 +218,14 @@
   const pies = $$('.pie');
   if (pies.length) {
     const show = (li, drop) => paint($('.pizza'), li.dataset.sauce, li.dataset.top, drop);
-    const pick = li => { if (li.classList.contains('on')) return; pies.forEach(p => { const on = p === li; p.classList.toggle('on', on); $('button', p).setAttribute('aria-pressed', on); }); show(li, true); };
+    let now = 'pizzas';
+    const pick = li => { if (li.classList.contains('on')) return; pies.forEach(p => { const on = p === li; p.classList.toggle('on', on); $('button', p).setAttribute('aria-pressed', on); }); if (now !== 'pizzas') $('.pizza').innerHTML = ''; now = 'pizzas'; show(li, true); };
     pies.forEach(li => li.addEventListener('click', () => pick(li)));
     show(pies[0], true);
+    // The big drawing follows the section you're reading
+    const big = $('.pizza'), other = $$('[data-art]');
+    const follow = () => { const line = innerHeight * (innerWidth < 821 ? .62 : .5); let k = 'pizzas'; other.forEach(x => { if (x.getBoundingClientRect().top < line && DISH[x.dataset.art]) k = x.dataset.art; }); if (k === now) return; now = k; big.innerHTML = ''; if (k === 'pizzas') show($('.pie.on'), false); else big.innerHTML = DISH[k](); big.classList.remove('swap'); void big.getBoundingClientRect(); big.classList.add('swap'); };
+    addEventListener('scroll', follow, { passive: true }); addEventListener('resize', follow); follow();
   }
 
   // ---------- Build a pizza ----------
