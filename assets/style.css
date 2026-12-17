@@ -229,6 +229,13 @@ a.svc:hover{color:#8E3519}
 .has{display:block;font-size:1rem;margin-top:.2rem;opacity:.9}
 .order ul+h2{margin-top:2.5rem}
 
+.pop{margin:auto;width:min(30rem,calc(100vw - 2rem));max-height:calc(100svh - 2rem);border:0;border-radius:4px;padding:0 1.75rem 2rem;background:var(--flour);color:var(--pine);text-align:center}
+.pop .wall{margin:0 -1.75rem 1.75rem;height:56px;background-size:auto 56px}
+.pop h2{font-size:clamp(2.1rem,8vw,3rem);line-height:1.05}.pop p{font-size:1.2rem;margin-top:.9rem;overflow-wrap:anywhere}.pop .btn{margin-top:1.5rem}
+.pop::backdrop{background:rgba(31,42,35,.8)}
+.pop[open]{animation:popin .35s cubic-bezier(.2,.9,.3,1)}
+@keyframes popin{from{opacity:0;transform:translateY(24px)}}
+
 footer{background:var(--pine);color:var(--flour)}
 .wall{height:84px;background:var(--flour) url(/bricks.svg) repeat-x 50% 0/auto 84px}
 .foot{display:grid;grid-template-columns:1.3fr 1fr 1.2fr 1fr;gap:2.500rem clamp(1.5rem,4vw,4rem);padding:clamp(3rem,5vw,4.500rem) var(--pad)}

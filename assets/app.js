@@ -7,7 +7,8 @@
   // Open or closed right now, in Lilburn time. Hours come from the shop settings in the page.
   const status = (() => {
     const box = $('#shop'); if (!box) return '';
-    const { hours, holidays } = JSON.parse(box.textContent), DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const { hours, holidays, notOpen } = JSON.parse(box.textContent); if (notOpen) return 'Currently not open';
+    const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
     const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
     const t = p.hour + ':' + p.minute, noon = Date.parse(`${p.year}-${p.month}-${p.day}T12:00Z`);
     const day = n => { const d = new Date(noon + n * 864e5), iso = d.toISOString().slice(0, 10), w = (d.getUTCDay() + 6) % 7; return { ...(holidays.find(h => h.date === iso) || hours[w]), w }; };
@@ -153,6 +154,20 @@
 
   // The admin page uses the same drawings
   window.crustic = { paint, icon: (svg, look) => { svg.innerHTML = tops[look](rng(3)); } };
+
+  // ---------- Pop-up from the shop settings, once per visit ----------
+  const pop = $('#shop') && JSON.parse($('#shop').textContent).popup;
+  if (pop) {
+    const key = pop.title + '|' + pop.text; let seen = ''; try { seen = sessionStorage.getItem('popup'); } catch (e) {}
+    if (seen !== key) {
+      const d = document.createElement('dialog'), h = document.createElement('h2'), p = document.createElement('p'), b = document.createElement('button'), w = document.createElement('div');
+      d.className = 'pop'; w.className = 'wall'; h.id = 'pop-title'; h.textContent = pop.title; p.textContent = pop.text; b.type = 'button'; b.className = 'btn'; b.textContent = 'Look around';
+      d.setAttribute('aria-labelledby', h.id); d.append(w, h, ...(pop.text ? [p] : []), b); document.body.append(d);
+      b.addEventListener('click', () => d.close()); d.addEventListener('click', e => { if (e.target === d) d.close(); });
+      d.addEventListener('close', () => { try { sessionStorage.setItem('popup', key); } catch (e) {} d.remove(); });
+      d.showModal();
+    }
+  }
 
   // ---------- Phone navigation ----------
   const burger = $('.burger');
