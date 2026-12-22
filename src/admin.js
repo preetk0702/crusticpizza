@@ -2,19 +2,20 @@ import { hoursRows, times, nice, now, esc } from './render.js';
 const head = t => `<!doctype html><html lang="en-US"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${t} | Crustic Pizza</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/admin.css">`;
 export const loginPage = (msg, off) => `${head('Sign in')}</head><body class="signin"><main><img src="/logo.svg" width="552" height="376" alt="Crustic Pizza"><h1>Shop sign-in</h1>${msg ? `<p class="bad" role="alert">${msg}</p>` : ''}${off ? '' : '<form method="post" action="/admin/login"><label for="pw">Password</label><input id="pw" name="password" type="password" autocomplete="current-password" required autofocus><button class="btn">Sign in</button></form>'}<p><a href="/">Back to the website</a></p></main></body></html>`;
 
+const MENU_NOTE = ' Menu names and descriptions show in English on the Spanish website too.';
 const add = (n, t) => `<button type="button" class="btn alt" data-add="${n}">${t}</button>`, box = n => `<div data-box="${n}"></div>`;
 const PAGES = {
   hours: ['Hours', 'Your regular hours each week.', box('hours') + '<button type="button" class="btn alt" data-copy>Copy Monday’s hours to every day</button>'],
-  holidays: ['Holidays', 'Add each day you close or keep different hours. Each one shows at the top of the website starting two weeks before.', box('holidays') + add('holidays', 'Add a holiday')],
-  popup: ['Pop-up', 'A message that opens over the website when someone visits. It shows every time someone comes to the website or refreshes it, but not while they click between pages.', box('popup')],
-  message: ['Message', 'A short note across the top of every page, such as “Closing early today at 5 PM.” Leave it empty for no message.', box('message')],
+  holidays: ['Holidays', 'Add each day you close or keep different hours. Each one shows at the top of the website starting two weeks before. The Spanish name is for the Spanish website; if it’s empty, the English name shows there.', box('holidays') + add('holidays', 'Add a holiday')],
+  popup: ['Pop-up', 'A message that opens over the website when someone visits. It shows every time someone comes to the website or refreshes it, but not while they click between pages. The Spanish boxes are for the Spanish website.', box('popup')],
+  message: ['Message', 'A short note across the top of every page, such as “Closing early today at 5 PM.” Leave it empty for no message. The Spanish box is for the Spanish website.', box('message')],
   phone: ['Phone', 'The phone number customers see.', box('phone')],
   links: ['Ordering links', 'Paste your Clover, DoorDash and Uber Eats links. An empty one shows as “Coming soon.”', box('links')],
-  pizzas: ['Pizzas', 'Add, change, remove or reorder pizzas. The first eight show on the home page.', box('menu') + box('pizzas') + add('pizzas', 'Add a pizza')],
-  pasta: ['Pasta', 'Pasta dishes on the menu.', box('pasta') + add('pasta', 'Add a pasta')],
-  wings: ['Wings', 'Wing sizes, prices and flavors.', box('flavors') + box('wings') + add('wings', 'Add a wings item')],
-  sides: ['Sides', 'Sides and sweets on the menu.', box('sides') + add('sides', 'Add a side')],
-  toppings: ['Toppings', 'These show on the Build a pizza page. Pick the drawing that looks closest.', box('toppings') + add('toppings', 'Add a topping')]
+  pizzas: ['Pizzas', 'Add, change, remove or reorder pizzas. The first eight show on the home page.' + MENU_NOTE, box('menu') + box('pizzas') + add('pizzas', 'Add a pizza')],
+  pasta: ['Pasta', 'Pasta dishes on the menu.' + MENU_NOTE, box('pasta') + add('pasta', 'Add a pasta')],
+  wings: ['Wings', 'Wing sizes, prices and flavors.' + MENU_NOTE, box('flavors') + box('wings') + add('wings', 'Add a wings item')],
+  sides: ['Sides', 'Sides and sweets on the menu.' + MENU_NOTE, box('sides') + add('sides', 'Add a side')],
+  toppings: ['Toppings', 'These show on the Build a pizza page. Pick the drawing that looks closest.' + MENU_NOTE, box('toppings') + add('toppings', 'Add a topping')]
 };
 const summary = c => {
   const next = c.holidays.filter(h => h.date >= now()), links = Object.values(c.links).filter(Boolean).length, n = (a, one, many) => `${a.length} ${a.length === 1 ? one : many}`;

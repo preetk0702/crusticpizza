@@ -6,6 +6,8 @@ import { clean, SECTIONS } from './content.js';
 import { renderPage, notFound, sitemap, llms } from './render.js';
 import { loginPage, adminPage } from './admin.js';
 
+// Settings saved before the Spanish site get the Spanish pop-up wording if the English one is still the starting text.
+const spanish = c => ({ ...c, notice_es: c.notice_es || '', popup: { ...c.popup, title_es: c.popup.title_es || (c.popup.title === DEFAULTS.popup.title ? DEFAULTS.popup.title_es : ''), text_es: c.popup.text_es || (c.popup.text === DEFAULTS.popup.text ? DEFAULTS.popup.text_es : '') } });
 const COOKIE = '__Host-crustic', WEEK = 7 * 864e5, enc = new TextEncoder();
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const sha = async s => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)));
@@ -17,7 +19,7 @@ export class Store extends DurableObject {
   // Defaults fill in any setting added after the last save.
   async read() { const s = await this.ctx.storage.get('site'); if (s?.content.popup?.text === 'Thanks for stopping by. Our shop isn’t open right now, but feel free to look around and check back soon.') delete s.content.popup; // first draft of the wording
     if (s && !s.content.wings) s.content.sides = s.content.sides.filter(p => p.name !== 'Baked wings'); // wings now have their own section
-    return s ? { ...s, content: { ...DEFAULTS, ...s.content } } : { content: DEFAULTS, updated: '2026-12-17' }; }
+    return s ? { ...s, content: spanish({ ...DEFAULTS, ...s.content }) } : { content: DEFAULTS, updated: '2026-12-17' }; }
   async save(content, updated) {
     const past = (await this.ctx.storage.get('past')) || [], was = await this.read();
     await this.ctx.storage.put({ site: { content, updated }, past: [was, ...past].slice(0, 10) });
@@ -94,6 +96,6 @@ export default {
     if (path === '/llms.txt') return send(llms(site.content), 'text/plain');
     const page = renderPage(path, site.content, site.updated);
     if (page && path !== url.pathname) { url.pathname = path; return Response.redirect(url.href, 301); }
-    return page ? send(page, 'text/html') : send(notFound(), 'text/html', 404);
+    return page ? send(page, 'text/html') : send(notFound(path === '/es' || path.startsWith('/es/')), 'text/html', 404);
   }
 };
