@@ -1,0 +1,6 @@
+<!doctype html><html lang="en-US"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Crustic Pizza TV</title>
+<style>html,body{margin:0;height:100%;background:#1F2A23;overflow:hidden;cursor:none}video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}</style></head>
+<body><video src="/tv/bottom.mp4" autoplay muted loop playsinline></video>
+<script>const v=document.querySelector('video');const go=()=>{v.play().catch(()=>{});(document.documentElement.requestFullscreen||function(){}).call(document.documentElement).catch?.(()=>{})};
+v.addEventListener('ended',()=>{v.currentTime=0;v.play()});v.addEventListener('pause',()=>setTimeout(()=>v.play().catch(()=>{}),1500));addEventListener('keydown',go);addEventListener('click',go);go();
+setInterval(()=>{if(v.paused||v.readyState<2){v.load();v.play().catch(()=>{})}},60000);</script></body></html>
