@@ -1,6 +1,16 @@
-<!doctype html><html lang="en-US"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Crustic Pizza TV</title>
-<style>html,body{margin:0;height:100%;background:#1F2A23;overflow:hidden;cursor:none}video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}</style></head>
-<body><video src="/tv/top.mp4" autoplay muted loop playsinline></video>
-<script>const v=document.querySelector('video');const go=()=>{v.play().catch(()=>{});(document.documentElement.requestFullscreen||function(){}).call(document.documentElement).catch?.(()=>{})};
-v.addEventListener('ended',()=>{v.currentTime=0;v.play()});v.addEventListener('pause',()=>setTimeout(()=>v.play().catch(()=>{}),1500));addEventListener('keydown',go);addEventListener('click',go);go();
-setInterval(()=>{if(v.paused||v.readyState<2){v.load();v.play().catch(()=>{})}},60000);</script></body></html>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Crustic Pizza TV</title>
+<style>html,body{margin:0;height:100%;background:#1F2A23;overflow:hidden;cursor:none}video{position:fixed;inset:0;width:100%;height:100%;object-fit:contain}</style></head>
+<body><video src="/tv/top.mp4?v=3" autoplay muted loop playsinline preload="auto"></video>
+<script>
+// Both TVs follow the clock, so the top and bottom videos stay in step.
+const v=document.querySelector('video'),LEN=32;
+const want=()=>(Date.now()/1000)%LEN;
+const sync=()=>{if(v.readyState<1)return;const d=v.currentTime-want(),off=Math.abs(((d%LEN)+LEN*1.5)%LEN-LEN/2);if(off>0.25)v.currentTime=want();if(v.paused)v.play().catch(()=>{});};
+v.addEventListener('loadedmetadata',sync);v.addEventListener('playing',()=>setTimeout(sync,300));
+setInterval(sync,4000);
+const go=()=>{v.play().catch(()=>{});const d=document.documentElement;if(d.requestFullscreen)d.requestFullscreen().catch(()=>{});};
+addEventListener('keydown',go);addEventListener('click',go);go();
+setInterval(()=>{if(v.error||v.readyState<2){v.load();v.play().catch(()=>{})}},60000);
+// reload every 6 hours to pick up new videos
+setTimeout(()=>location.reload(),6*3600*1000);
+</script></body></html>
