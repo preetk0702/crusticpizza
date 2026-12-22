@@ -3,21 +3,22 @@
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const rng = s => () => ((s = Math.imul(s ^ s >>> 15, 1 | s) + 0x6D2B79F5 | 0, ((s ^ s >>> 14) >>> 0) / 4294967296));
   const f = n => n.toFixed(1);
+  const SHOP = $('#shop') ? JSON.parse($('#shop').textContent) : {}, ES = SHOP.lang === 'es', w = (en, es) => (ES ? es : en);
 
   // Open or closed right now, in Lilburn time. Hours come from the shop settings in the page.
   const status = (() => {
     const box = $('#shop'); if (!box) return '';
-    const { hours, holidays, notOpen } = JSON.parse(box.textContent); if (notOpen) return 'Grand opening soon';
-    const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const { hours, holidays, notOpen } = JSON.parse(box.textContent); if (notOpen) return w('Grand opening soon', 'Gran apertura muy pronto');
+    const DAYS = w(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], ['el lunes', 'el martes', 'el miércoles', 'el jueves', 'el viernes', 'el sábado', 'el domingo']);
     const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
     const t = p.hour + ':' + p.minute, noon = Date.parse(`${p.year}-${p.month}-${p.day}T12:00Z`);
     const day = n => { const d = new Date(noon + n * 864e5), iso = d.toISOString().slice(0, 10), w = (d.getUTCDay() + 6) % 7; return { ...(holidays.find(h => h.date === iso) || hours[w]), w }; };
-    const say = v => { const [h, m] = v.split(':').map(Number); return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}`; };
-    const d = day(0);
-    if (!d.closed && t < d.open) return `Opens today at ${say(d.open)}`;
-    if (!d.closed && t < d.close) return `Open now until ${say(d.close)}`;
-    for (let n = 1; n < 15; n++) { const x = day(n); if (!x.closed) return `Closed now, opens ${n === 1 ? 'tomorrow' : DAYS[x.w]} at ${say(x.open)}`; }
-    return 'Closed for now';
+    const say = v => { const [h, m] = v.split(':').map(Number); return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''} ${h < 12 ? w('AM', 'a. m.') : w('PM', 'p. m.')}`; };
+    const d = day(0), las = v => (v.startsWith('1:') ? 'la ' : 'las ') + say(v);
+    if (!d.closed && t < d.open) return w(`Opens today at ${say(d.open)}`, `Hoy abrimos a ${las(d.open)}`);
+    if (!d.closed && t < d.close) return w(`Open now until ${say(d.close)}`, `Abierto ahora hasta ${las(d.close)}`);
+    for (let n = 1; n < 15; n++) { const x = day(n); if (!x.closed) return w(`Closed now, opens ${n === 1 ? 'tomorrow' : DAYS[x.w]} at ${say(x.open)}`, `Cerrado ahora, abrimos ${n === 1 ? 'mañana' : DAYS[x.w]} a ${las(x.open)}`); }
+    return w('Closed for now', 'Cerrado por ahora');
   })();
   $$('[data-status]').forEach(e => e.textContent = status);
 
@@ -54,7 +55,7 @@
   let frozen = performance.now() + 9000;
   const whileSeen = (el, draw) => { let seen = false, last = 0; new IntersectionObserver(e => seen = e[0].isIntersecting).observe(el); const tick = ms => { if (seen && ms - last > 30) { last = ms; draw(paused ? frozen : ms); } requestAnimationFrame(tick); }; requestAnimationFrame(tick); };
 // The control is a link in the footer, so it stays off the artwork
-  const hold = () => { const b = document.createElement('button'); b.type = 'button'; b.className = 'hold'; const name = () => { b.textContent = paused ? 'Play animation' : 'Pause animation'; }; name(); b.addEventListener('click', () => { paused = !paused; frozen = Math.max(performance.now(), 9000); try { localStorage.setItem('flames', paused ? 'off' : 'on'); } catch (e) {} name(); }); $('.fineprint nav').append(b); };
+  const hold = () => { const b = document.createElement('button'); b.type = 'button'; b.className = 'hold'; const name = () => { b.textContent = paused ? w('Play animation', 'Reproducir animación') : w('Pause animation', 'Pausar animación'); }; name(); b.addEventListener('click', () => { paused = !paused; frozen = Math.max(performance.now(), 9000); try { localStorage.setItem('flames', paused ? 'off' : 'on'); } catch (e) {} name(); }); $('.fineprint nav').append(b); };
 
   // ---------- Home: the oven, bricks laid along an arch sized to the screen ----------
   if ($('.oven')) {
@@ -176,13 +177,25 @@
   window.crustic = { paint, icon: (svg, look) => { svg.innerHTML = tops[look](rng(3)); } };
 
   // ---------- Pop-up from the shop settings: on every arrival or refresh, not between our own pages ----------
-  const pop = $('#shop') && JSON.parse($('#shop').textContent).popup;
+  const pop = SHOP.popup, how = performance.getEntriesByType('navigation')[0]?.type, inside = document.referrer.startsWith(location.origin + '/');
+  const arrived = how === 'reload' || (how !== 'back_forward' && !inside);
+  // ---------- Language: remember the choice, and offer Spanish on the first visit ----------
+  const pick = v => { try { localStorage.setItem('lang', v); } catch (e) {} };
+  let saved = null; try { saved = localStorage.getItem('lang'); } catch (e) {}
+  $$('[data-lang]').forEach(a => a.addEventListener('click', () => pick(a.dataset.lang)));
+  const spanishLink = () => { const a = document.createElement('a'); a.className = 'btn'; a.href = SHOP.other + location.hash; a.lang = 'es'; a.hreflang = 'es'; a.textContent = 'Ver en español'; a.addEventListener('click', () => pick('es')); return a; };
+  if (!ES && SHOP.other && !saved && !(pop && arrived)) {
+    const ask = document.createElement('aside'), q = document.createElement('p'), no = document.createElement('button');
+    ask.className = 'langask'; ask.lang = 'es'; ask.setAttribute('aria-label', 'Idioma'); q.textContent = '¿Prefieres español?';
+    no.type = 'button'; no.className = 'plain'; no.lang = 'en'; no.textContent = 'Stay in English'; no.addEventListener('click', () => { pick('en'); ask.remove(); });
+    ask.append(q, spanishLink(), no); document.body.append(ask);
+  }
   if (pop) {
-    const how = performance.getEntriesByType('navigation')[0]?.type, inside = document.referrer.startsWith(location.origin + '/');
-    if (how === 'reload' || (how !== 'back_forward' && !inside)) {
-      const d = document.createElement('dialog'), h = document.createElement('h2'), p = document.createElement('p'), b = document.createElement('button'), w = document.createElement('div');
-      d.className = 'pop'; w.className = 'wall'; h.id = 'pop-title'; h.textContent = pop.title; p.textContent = pop.text; b.type = 'button'; b.className = 'btn'; b.textContent = 'Look around';
-      d.setAttribute('aria-labelledby', h.id); d.append(w, h, ...(pop.text ? [p] : []), b); document.body.append(d);
+    if (arrived) {
+      const d = document.createElement('dialog'), h = document.createElement('h2'), p = document.createElement('p'), b = document.createElement('button'), wall = document.createElement('div');
+      d.className = 'pop'; wall.className = 'wall'; h.id = 'pop-title'; h.textContent = pop.title; p.textContent = pop.text; b.type = 'button'; b.className = ES ? 'btn' : 'btn dark'; b.textContent = w('Look around', 'Echar un vistazo');
+      const row = document.createElement('div'); row.className = 'pick'; row.append(...(ES || !SHOP.other ? [b] : [spanishLink(), b]));
+      d.setAttribute('aria-labelledby', h.id); d.append(wall, h, ...(pop.text ? [p] : []), row); document.body.append(d);
       b.addEventListener('click', () => d.close()); d.addEventListener('click', e => { if (e.target === d) d.close(); });
       d.addEventListener('close', () => d.remove());
       d.showModal();
@@ -234,7 +247,8 @@
     const boxes = $$('[name=t]', form), radios = $$('[name=s]', form), sum = $('.sum'), names = { red: 'tomato sauce', white: 'garlic oil', bbq: 'barbecue sauce' };
     $$('[data-icon]', form).forEach(s => s.innerHTML = `<g transform="scale(${s.dataset.icon === 'mozz' ? .7 : 1})">${tops[s.dataset.icon](rng(3))}</g>`);
     const state = () => ({ s: radios.find(r => r.checked).value, t: boxes.filter(b => b.checked) });
-    const text = () => { const { s, t } = state(), l = t.map(b => b.dataset.label.toLowerCase()); return (l.length ? 'Pizza with ' + names[s] + ', cheese, ' + (l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l.at(-1) : l[0]) : 'Cheese pizza with ' + names[s]); };
+    const text = () => { const { s, t } = state(), l = t.map(b => b.dataset.label.toLowerCase()); if (ES) return 'Tu pizza: ' + [names[s], 'cheese', ...l].join(', '); // ingredients keep their English names
+      return (l.length ? 'Pizza with ' + names[s] + ', cheese, ' + (l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l.at(-1) : l[0]) : 'Cheese pizza with ' + names[s]); };
     const draw = () => { const { s, t } = state(), k = t.length > 4 ? 4 / t.length : 1; paint($('.pizza'), s, t.map(b => b.dataset.look + ':' + Math.max(4, Math.round(b.dataset.n * k))).join(' '), true); sum.textContent = text(); history.replaceState(null, '', t.length || s !== 'red' ? '#' + [s, ...t.map(b => b.value)].join('+') : location.pathname); };
     const load = (s, list) => { radios.forEach(r => r.checked = r.value === s); boxes.forEach(b => b.checked = list.includes(b.value)); if (!radios.some(r => r.checked)) radios[0].checked = true; draw(); };
     form.addEventListener('change', draw); form.addEventListener('submit', e => e.preventDefault());
@@ -249,10 +263,10 @@
     ticket.addEventListener('click', e => { if (e.target === ticket) ticket.close(); });
     const share = $('[data-share]');
     share.addEventListener('click', async () => {
-      const msg = text() + ', from Crustic Pizza', url = location.href;
-      try { if (navigator.share && matchMedia('(pointer: coarse)').matches) return void await navigator.share({ title: 'My Crustic pizza', text: msg, url }); await navigator.clipboard.writeText(msg + '\n' + url); share.textContent = 'Link copied'; }
-      catch (e) { if (e.name !== 'AbortError') share.textContent = 'Copy the link from your address bar'; }
-      setTimeout(() => share.textContent = 'Send to a friend', 2400);
+      const msg = text() + w(', from Crustic Pizza', ', de Crustic Pizza'), url = location.href;
+      try { if (navigator.share && matchMedia('(pointer: coarse)').matches) return void await navigator.share({ title: w('My Crustic pizza', 'Mi pizza Crustic'), text: msg, url }); await navigator.clipboard.writeText(msg + '\n' + url); share.textContent = w('Link copied', 'Enlace copiado'); }
+      catch (e) { if (e.name !== 'AbortError') share.textContent = w('Copy the link from your address bar', 'Copia el enlace de la barra de direcciones'); }
+      setTimeout(() => share.textContent = w('Send to a friend', 'Enviar a un amigo'), 2400);
     });
     const h = location.hash.slice(1).split('+'); load(names[h[0]] ? h[0] : 'red', h[0] ? h.slice(1) : ['pepperoni', 'basil']);
   }
@@ -281,7 +295,7 @@
   const plan = $('.plan');
   if (plan && !still) { plan.classList.add('wait'); const io = new IntersectionObserver(e => { if (e[0].isIntersecting) { plan.classList.replace('wait', 'go'); io.disconnect(); } }, { threshold: .35 }); io.observe(plan); }
   const load = $('[data-map]');
-  if (load) load.addEventListener('click', () => { const f = document.createElement('iframe'); f.title = 'Google map of Plaza Las Americas, 733 Pleasant Hill Rd, Lilburn'; f.src = load.dataset.map; f.referrerPolicy = 'no-referrer-when-downgrade'; $('.gmap').replaceChildren(f); f.focus(); });
+  if (load) load.addEventListener('click', () => { const f = document.createElement('iframe'); f.title = w('Google map of Plaza Las Americas, 733 Pleasant Hill Rd, Lilburn', 'Mapa de Google de Plaza Las Americas, 733 Pleasant Hill Rd, Lilburn'); f.src = load.dataset.map; f.referrerPolicy = 'no-referrer-when-downgrade'; $('.gmap').replaceChildren(f); f.focus(); });
   const replay = $('[data-replay]');
   if (replay) { if (still) replay.hidden = true; replay.addEventListener('click', () => { plan.classList.remove('wait', 'go'); void plan.getBoundingClientRect(); plan.classList.add('go'); if (innerWidth < 900) plan.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); }
 })();
