@@ -178,9 +178,11 @@
 
   // ---------- Pop-up from the shop settings: on every arrival or refresh, not between our own pages ----------
   const pop = SHOP.popup, how = performance.getEntriesByType('navigation')[0]?.type, inside = document.referrer.startsWith(location.origin + '/');
-  const arrived = how === 'reload' || (how !== 'back_forward' && !inside);
+  // Switching language counts as arriving, so the pop-up opens again in the new language
+  let switched = false; try { switched = sessionStorage.getItem('pop') === '1'; sessionStorage.removeItem('pop'); } catch (e) {}
+  const arrived = switched || how === 'reload' || (how !== 'back_forward' && !inside);
   // ---------- Language: remember the choice, and offer Spanish on the first visit ----------
-  const pick = v => { try { localStorage.setItem('lang', v); } catch (e) {} };
+  const pick = v => { try { localStorage.setItem('lang', v); if (v !== SHOP.lang) sessionStorage.setItem('pop', '1'); } catch (e) {} };
   let saved = null; try { saved = localStorage.getItem('lang'); } catch (e) {}
   $$('[data-lang]').forEach(a => a.addEventListener('click', () => pick(a.dataset.lang)));
   const spanishLink = () => { const a = document.createElement('a'); a.className = 'btn'; a.href = SHOP.other + location.hash; a.lang = 'es'; a.hreflang = 'es'; a.textContent = 'Ver en español'; a.addEventListener('click', () => pick('es')); return a; };
